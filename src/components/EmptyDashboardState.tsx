@@ -1,7 +1,8 @@
 import { CreditCard, Plus } from 'lucide-react-native';
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '../constants';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { AppButton } from './AppButton';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
@@ -15,23 +16,36 @@ export function EmptyDashboardState({
   onPressAddFirstSubscription,
   style,
 }: EmptyDashboardStateProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
-    <AppCard variant="surface" style={[styles.card, style]}>
-      <View style={styles.iconCircle}>
-        <CreditCard size={28} color={COLORS.primary} />
+    <AppCard variant="elevated" style={[styles.card, style]}>
+      <View style={[styles.iconHalo, { backgroundColor: colors.primarySoft }]}>
+        <View
+          style={[styles.iconCircle, { backgroundColor: colors.lightPurple }]}
+        >
+          <CreditCard size={26} color={colors.primary} />
+        </View>
       </View>
 
-      <AppText variant="title" weight="bold" align="center" style={styles.title}>
-        No subscriptions yet
+      <AppText
+        variant="title"
+        weight="bold"
+        align="center"
+        color={colors.textPrimary}
+        style={styles.title}
+      >
+        Start tracking effortlessly
       </AppText>
 
       <AppText
         variant="bodySmall"
-        color={COLORS.textSecondary}
+        color={colors.textSecondary}
         align="center"
         style={styles.description}
       >
-        Add your first subscription to see your recurring spending and upcoming renewals.
+        Add your first subscription to see monthly run rates, upcoming renewal
+        dates, and 30-day forecasts — 100% offline.
       </AppText>
 
       <View style={styles.buttonContainer}>
@@ -40,7 +54,8 @@ export function EmptyDashboardState({
           onPress={onPressAddFirstSubscription}
           variant="primary"
           size="lg"
-          leftIcon={<Plus size={18} color={COLORS.white} />}
+          fullWidth
+          leftIcon={<Plus size={18} color={colors.white} />}
           accessibilityLabel="Add your first subscription"
         />
       </View>
@@ -53,17 +68,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: SPACING.xxl,
-    paddingHorizontal: SPACING.lg,
+    paddingHorizontal: SPACING.xl,
     marginBottom: SPACING.lg,
   },
-  iconCircle: {
-    width: 64,
-    height: 64,
+  iconHalo: {
+    width: 76,
+    height: 76,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,
+  },
+  iconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     marginBottom: SPACING.xs,
@@ -71,9 +92,9 @@ const styles = StyleSheet.create({
   description: {
     maxWidth: 300,
     marginBottom: SPACING.lg,
+    lineHeight: 21,
   },
   buttonContainer: {
     width: '100%',
-    alignItems: 'center',
   },
 });

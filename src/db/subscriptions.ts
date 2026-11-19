@@ -18,6 +18,7 @@ import {
   isValidCalendarDate,
   isValidSubscriptionStatus,
   minorUnitsToMajorAmount,
+  stepAnchorRecurrenceDate,
   SubscriptionValidationError,
   validateCreateSubscriptionInput,
   validateUpdateSubscriptionInput,
@@ -463,6 +464,49 @@ export async function restoreSubscription(
     );
   }
   return updateSubscription(id, { status: targetStatus });
+}
+
+/**
+ * Advances a subscription's `next_renewal_date` by one billing cycle while preserving its
+ * original `billing_anchor_date` (e.g., Jan 31 -> Feb 28 -> Mar 31, or Feb 29 -> Feb 28 -> Feb 29).
+ */
+export async function markSubscriptionPaidAndAdvance(
+  id: string
+): Promise<Subscription> {
+  const existing = await getSubscriptionById(id);
+  if (!existing) {
+    throw new SubscriptionNotFoundError(String(id));
+  }
+
+  const currentDate = existing.next_renewal_date;
+  const anchorDate =
+    existing.billing_anchor_date &&
+    isValidCalendarDate(existing.billing_anchor_date)
+      ? existing.billing_anchor_date
+      : currentDate;
+
+  let nextDate = stepAnchorRecurrenceDate(
+    anchorDate,
+    existing.billing_interval,
+    existing.billing_unit,
+    1
+  );
+
+  let step = 1;
+  while (nextDate <= currentDate && step < 1200) {
+    step += 1;
+    nextDate = stepAnchorRecurrenceDate(
+      anchorDate,
+      existing.billing_interval,
+      existing.billing_unit,
+      step
+    );
+  }
+
+  return updateSubscription(existing.id, {
+    nextRenewalDate: nextDate,
+    billingAnchorDate: anchorDate,
+  });
 }
 
 /**

@@ -1,7 +1,8 @@
 import { PieChart } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../../constants';
+import { LAYOUT, RADIUS, SPACING } from '../../constants/theme';
+import { useTheme } from '../../hooks/useTheme';
 import { CategorySpendingItem } from '../../services/insights';
 import { AppCard } from '../AppCard';
 import { AppText } from '../AppText';
@@ -15,6 +16,7 @@ export function CategoryBreakdown({
   categories,
   totalFormattedMonthly,
 }: CategoryBreakdownProps): React.JSX.Element {
+  const { colors } = useTheme();
   const [showZeroCategories, setShowZeroCategories] = useState<boolean>(false);
 
   const activeCategories = categories.filter((c) => c.activeCount > 0);
@@ -25,16 +27,18 @@ export function CategoryBreakdown({
       : activeCategories;
 
   return (
-    <AppCard variant="outlined" style={styles.card}>
+    <AppCard variant="elevated" style={styles.card}>
       <View style={styles.headerRow}>
-        <View style={styles.iconCircle}>
-          <PieChart size={18} color={COLORS.primary} />
+        <View
+          style={[styles.iconCircle, { backgroundColor: colors.lightPurple }]}
+        >
+          <PieChart size={18} color={colors.primary} />
         </View>
         <View style={styles.headerTextCol}>
-          <AppText variant="body" weight="semibold">
+          <AppText variant="body" weight="semibold" color={colors.textPrimary}>
             Spending by category
           </AppText>
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textSecondary}>
             Share of {totalFormattedMonthly}/mo across{' '}
             {activeCategories.length}{' '}
             {activeCategories.length === 1 ? 'category' : 'categories'}
@@ -45,7 +49,9 @@ export function CategoryBreakdown({
       <View style={styles.categoryList}>
         {visibleCategories.map((item, index) => {
           const barWidthPercent =
-            item.percentage > 0 ? Math.max(4, Math.min(100, item.percentage)) : 0;
+            item.percentage > 0
+              ? Math.max(4, Math.min(100, item.percentage))
+              : 0;
           const isTopCategory = index === 0 && item.monthlyMinorExact > 0;
 
           return (
@@ -64,8 +70,8 @@ export function CategoryBreakdown({
                     weight={item.activeCount > 0 ? 'semibold' : 'regular'}
                     color={
                       item.activeCount > 0
-                        ? COLORS.textPrimary
-                        : COLORS.textSecondary
+                        ? colors.textPrimary
+                        : colors.textSecondary
                     }
                   >
                     {item.label}
@@ -73,9 +79,12 @@ export function CategoryBreakdown({
                   <View
                     style={[
                       styles.countPill,
-                      item.activeCount > 0
-                        ? styles.countPillActive
-                        : styles.countPillEmpty,
+                      {
+                        backgroundColor:
+                          item.activeCount > 0
+                            ? colors.lightPurple
+                            : colors.surface,
+                      },
                     ]}
                   >
                     <AppText
@@ -83,12 +92,12 @@ export function CategoryBreakdown({
                       weight="medium"
                       color={
                         item.activeCount > 0
-                          ? COLORS.primary
-                          : COLORS.textSecondary
+                          ? colors.primary
+                          : colors.textSecondary
                       }
+                      numeric
                     >
-                      {item.activeCount}{' '}
-                      {item.activeCount === 1 ? 'plan' : 'plans'}
+                      {item.activeCount}
                     </AppText>
                   </View>
                 </View>
@@ -99,9 +108,10 @@ export function CategoryBreakdown({
                     weight="semibold"
                     color={
                       item.activeCount > 0
-                        ? COLORS.textPrimary
-                        : COLORS.textSecondary
+                        ? colors.textPrimary
+                        : colors.textSecondary
                     }
+                    numeric
                   >
                     {item.formattedMonthly}
                   </AppText>
@@ -109,8 +119,9 @@ export function CategoryBreakdown({
                     variant="caption"
                     weight="semibold"
                     color={
-                      isTopCategory ? COLORS.primary : COLORS.textSecondary
+                      isTopCategory ? colors.primary : colors.textSecondary
                     }
+                    numeric
                     style={styles.percentText}
                   >
                     {item.formattedPercentage}
@@ -118,16 +129,17 @@ export function CategoryBreakdown({
                 </View>
               </View>
 
-              {/* Accessible Horizontal Bar */}
-              <View style={styles.barTrack}>
+              <View
+                style={[styles.barTrack, { backgroundColor: colors.surface }]}
+              >
                 <View
                   style={[
                     styles.barFill,
                     {
                       width: `${barWidthPercent}%`,
                       backgroundColor: isTopCategory
-                        ? COLORS.primary
-                        : '#897CF2',
+                        ? colors.primary
+                        : colors.heroAccent,
                     },
                   ]}
                 />
@@ -144,11 +156,14 @@ export function CategoryBreakdown({
           accessibilityLabel={
             showZeroCategories
               ? 'Hide categories with zero active subscriptions'
-              : `Show all 9 categories (${zeroCategories.length} with ₹0.00)`
+              : `Show all 9 categories (${zeroCategories.length} unused)`
           }
-          style={styles.toggleButton}
+          style={[
+            styles.toggleButton,
+            { borderTopColor: colors.borderSubtle },
+          ]}
         >
-          <AppText variant="caption" weight="semibold" color={COLORS.primary}>
+          <AppText variant="caption" weight="semibold" color={colors.primary}>
             {showZeroCategories
               ? 'Hide unused categories'
               : `Show all 9 categories (${zeroCategories.length} unused)`}
@@ -172,7 +187,6 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.sm,
@@ -184,7 +198,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   categoryRow: {
-    gap: SPACING.xs,
+    gap: 6,
   },
   rowTop: {
     flexDirection: 'row',
@@ -199,15 +213,11 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   countPill: {
-    paddingHorizontal: SPACING.xs,
-    paddingVertical: 2,
-    borderRadius: RADIUS.sm,
-  },
-  countPillActive: {
-    backgroundColor: COLORS.lightPurple,
-  },
-  countPillEmpty: {
-    backgroundColor: COLORS.surface,
+    minWidth: 22,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
   },
   amountGroup: {
     flexDirection: 'row',
@@ -219,11 +229,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   barTrack: {
-    height: 8,
+    height: 7,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     overflow: 'hidden',
   },
   barFill: {
@@ -232,10 +239,9 @@ const styles = StyleSheet.create({
   },
   toggleButton: {
     minHeight: LAYOUT.minTouchTarget,
-    marginTop: SPACING.sm,
+    marginTop: SPACING.md,
     paddingTop: SPACING.xs,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -5,8 +5,8 @@ import {
   Eye,
   PauseCircle,
 } from 'lucide-react-native';
-import React, { useCallback, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import {
   AppButton,
   AppCard,
@@ -21,18 +21,18 @@ import {
   TopSubscriptions,
 } from '../../src/components';
 import {
-  COLORS,
   PREVIEW_SAMPLE_SUBSCRIPTIONS,
   RADIUS,
   SPACING,
 } from '../../src/constants';
-import { usePreviewMode, useSubscriptions } from '../../src/hooks';
+import { usePreviewMode, useSubscriptions, useTheme } from '../../src/hooks';
 import {
   calculateSpendingInsights,
   getTopSubscriptionDetailRoute,
 } from '../../src/services/insights';
 
 export default function InsightsScreen(): React.JSX.Element {
+  const { colors } = useTheme();
   const {
     subscriptions,
     loading,
@@ -41,12 +41,22 @@ export default function InsightsScreen(): React.JSX.Element {
     refreshSubscriptions,
   } = useSubscriptions();
   const { isPreviewMode, setPreviewMode } = usePreviewMode();
+  const [refreshing, setRefreshing] = useState<boolean>(false);
 
   useFocusEffect(
     useCallback(() => {
       void refreshSubscriptions();
     }, [refreshSubscriptions])
   );
+
+  const handlePullRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refreshSubscriptions();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshSubscriptions]);
 
   const effectiveSubscriptions = useMemo(() => {
     if (
@@ -84,28 +94,44 @@ export default function InsightsScreen(): React.JSX.Element {
   );
 
   return (
-    <ScreenContainer scrollable>
-      {/* Screen Header */}
+    <ScreenContainer
+      scrollable
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handlePullRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
+    >
       <View style={styles.headerBlock}>
-        <AppText variant="heading" weight="bold">
+        <AppText variant="heading" weight="bold" color={colors.textPrimary}>
           Spending insights
         </AppText>
-        <AppText variant="bodySmall" color={COLORS.textSecondary}>
+        <AppText variant="bodySmall" color={colors.textSecondary}>
           Understand your recurring expenses
         </AppText>
       </View>
 
-      {/* Preview Mode Banner (Development only when previewing sample items) */}
       {subscriptions.length === 0 &&
       isPreviewMode &&
       typeof __DEV__ !== 'undefined' &&
       __DEV__ ? (
-        <View style={styles.previewBanner}>
-          <Eye size={16} color={COLORS.primary} />
+        <View
+          style={[
+            styles.previewBanner,
+            {
+              backgroundColor: colors.lightPurple,
+              borderColor: colors.primary,
+            },
+          ]}
+        >
+          <Eye size={16} color={colors.primary} />
           <AppText
             variant="caption"
             weight="medium"
-            color={COLORS.primary}
+            color={colors.primary}
             style={styles.previewBannerText}
           >
             Showing labeled preview sample insights. Add a real subscription or
@@ -120,14 +146,17 @@ export default function InsightsScreen(): React.JSX.Element {
         </View>
       ) : null}
 
-      {/* Initial Loading State */}
       {!initialized && loading ? (
         <DashboardSkeleton />
       ) : error ? (
-        /* Database Error State — No misleading zero values */
-        <AppCard variant="outlined" style={styles.errorCard}>
-          <View style={styles.errorIconCircle}>
-            <AlertTriangle size={24} color={COLORS.danger} />
+        <AppCard variant="elevated" style={styles.errorCard}>
+          <View
+            style={[
+              styles.errorIconCircle,
+              { backgroundColor: colors.dangerLight },
+            ]}
+          >
+            <AlertTriangle size={24} color={colors.danger} />
           </View>
           <AppText
             variant="title"
@@ -139,7 +168,7 @@ export default function InsightsScreen(): React.JSX.Element {
           </AppText>
           <AppText
             variant="bodySmall"
-            color={COLORS.textSecondary}
+            color={colors.textSecondary}
             align="center"
             style={styles.errorDescription}
           >
@@ -156,18 +185,16 @@ export default function InsightsScreen(): React.JSX.Element {
           />
         </AppCard>
       ) : !insights.hasAnySubscriptions ? (
-        /* Empty State 1: No subscriptions at all */
         <EmptyState
-          icon={<BarChart3 size={28} color={COLORS.primary} />}
+          icon={<BarChart3 size={26} color={colors.primary} />}
           title="No insights yet"
           description="Add subscriptions to understand your recurring spending."
           actionLabel="Add subscription"
           onActionPress={handleAddSubscription}
         />
       ) : !insights.hasActiveSubscriptions ? (
-        /* Empty State 2: Subscriptions exist, but none are active */
         <EmptyState
-          icon={<PauseCircle size={28} color={COLORS.primary} />}
+          icon={<PauseCircle size={26} color={colors.primary} />}
           title="No active subscriptions to analyze."
           description={`You have ${insights.overview.pausedSubscriptionCount} paused and ${insights.overview.archivedSubscriptionCount} archived ${
             insights.overview.totalSubscriptionCount === 1
@@ -180,16 +207,13 @@ export default function InsightsScreen(): React.JSX.Element {
           onSecondaryActionPress={handleViewSubscriptions}
         />
       ) : (
-        /* Populated Insights Content */
         <View style={styles.contentStack}>
-          {/* 1. Spending Overview */}
           <SectionHeader
             title="Spending overview"
             subtitle="Normalized recurring cost across active subscriptions"
           />
           <SpendingOverview overview={insights.overview} />
 
-          {/* 2. Category Breakdown */}
           <View style={styles.sectionBlock}>
             <SectionHeader
               title="Category breakdown"
@@ -203,7 +227,6 @@ export default function InsightsScreen(): React.JSX.Element {
             />
           </View>
 
-          {/* 3. 30-Day and 90-Day Forecast */}
           <View style={styles.sectionBlock}>
             <SectionHeader
               title="30-day and 90-day forecast"
@@ -216,7 +239,6 @@ export default function InsightsScreen(): React.JSX.Element {
             />
           </View>
 
-          {/* 4. Top Subscriptions */}
           {insights.topSubscriptions.length > 0 ? (
             <View style={styles.sectionBlock}>
               <SectionHeader
@@ -242,13 +264,11 @@ const styles = StyleSheet.create({
   previewBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.lightPurple,
     borderRadius: RADIUS.md,
     paddingVertical: SPACING.xs,
     paddingHorizontal: SPACING.sm,
     marginBottom: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.primary,
   },
   previewBannerText: {
     flex: 1,
@@ -269,7 +289,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.dangerLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,

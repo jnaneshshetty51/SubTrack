@@ -322,6 +322,26 @@ export function useSubscriptionForm(
     }
   }, [values, mode, initialValues.nextRenewalDate, todayDateStr, options]);
 
+  const applyPatch = useCallback(
+    (patch: Partial<SubscriptionFormValues>) => {
+      setValues((prev) => ({
+        ...prev,
+        ...patch,
+      }));
+      setErrors((prev) => {
+        const next = { ...prev };
+        for (const key of Object.keys(patch) as Array<keyof SubscriptionFormValues>) {
+          if (key in next) {
+            delete next[key as SubscriptionFormField];
+          }
+        }
+        return next;
+      });
+      setSubmitError(null);
+    },
+    []
+  );
+
   return {
     values,
     errors,
@@ -332,6 +352,7 @@ export function useSubscriptionForm(
     hasUnsavedChanges,
     phaseNoticeVisible: false,
     updateField,
+    applyPatch,
     setBillingCycle,
     setCustomInterval,
     setCustomUnit,

@@ -1,7 +1,8 @@
 import { ChevronRight, Trophy } from 'lucide-react-native';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../../constants';
+import { LAYOUT, RADIUS, SPACING } from '../../constants/theme';
+import { useTheme } from '../../hooks/useTheme';
 import { TopSubscriptionItem } from '../../services/insights';
 import { AppCard } from '../AppCard';
 import { AppText } from '../AppText';
@@ -15,17 +16,21 @@ export function TopSubscriptions({
   items,
   onSelectSubscription,
 }: TopSubscriptionsProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
-    <AppCard variant="outlined" style={styles.card}>
+    <AppCard variant="elevated" style={styles.card}>
       <View style={styles.headerRow}>
-        <View style={styles.iconCircle}>
-          <Trophy size={18} color={COLORS.primary} />
+        <View
+          style={[styles.iconCircle, { backgroundColor: colors.lightPurple }]}
+        >
+          <Trophy size={18} color={colors.primary} />
         </View>
         <View style={styles.headerTextCol}>
-          <AppText variant="body" weight="semibold">
-            Top subscriptions by monthly cost
+          <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+            Top plans by monthly cost
           </AppText>
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textSecondary}>
             Ranked by normalized monthly equivalent in INR (₹)
           </AppText>
         </View>
@@ -42,20 +47,27 @@ export function TopSubscriptions({
               accessibilityLabel={`Rank ${item.rank}: ${item.name}, ${item.categoryLabel}, ${item.formattedMonthlyEquivalent} per month (${item.formattedOriginalBilling}). Tap to view details.`}
               style={({ pressed }) => [
                 styles.itemRow,
-                !isLast && styles.itemRowBorder,
+                !isLast && {
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.borderSubtle,
+                },
                 pressed && styles.itemRowPressed,
               ]}
             >
               <View
                 style={[
                   styles.rankBadge,
-                  item.rank === 1 && styles.rankBadgeFirst,
+                  {
+                    backgroundColor:
+                      item.rank === 1 ? colors.primary : colors.lightPurple,
+                  },
                 ]}
               >
                 <AppText
                   variant="caption"
                   weight="bold"
-                  color={item.rank === 1 ? COLORS.white : COLORS.primary}
+                  color={item.rank === 1 ? colors.white : colors.primary}
+                  numeric
                 >
                   #{item.rank}
                 </AppText>
@@ -66,23 +78,28 @@ export function TopSubscriptions({
                   variant="body"
                   weight="semibold"
                   numberOfLines={1}
-                  color={COLORS.textPrimary}
+                  color={colors.textPrimary}
                 >
                   {item.name}
                 </AppText>
                 <View style={styles.metaRow}>
-                  <View style={styles.categoryPill}>
+                  <View
+                    style={[
+                      styles.categoryPill,
+                      { backgroundColor: colors.primarySoft },
+                    ]}
+                  >
                     <AppText
                       variant="caption"
                       weight="medium"
-                      color={COLORS.primary}
+                      color={colors.primary}
                     >
                       {item.categoryLabel}
                     </AppText>
                   </View>
                   <AppText
                     variant="caption"
-                    color={COLORS.textSecondary}
+                    color={colors.textSecondary}
                     numberOfLines={1}
                     style={styles.originalCycleText}
                   >
@@ -95,18 +112,19 @@ export function TopSubscriptions({
                 <AppText
                   variant="body"
                   weight="bold"
-                  color={COLORS.textPrimary}
+                  color={colors.textPrimary}
+                  numeric
                 >
                   {item.formattedMonthlyEquivalent}
                 </AppText>
-                <AppText variant="caption" color={COLORS.textSecondary}>
-                  per month
+                <AppText variant="caption" color={colors.textTertiary}>
+                  / month
                 </AppText>
               </View>
 
               <ChevronRight
                 size={16}
-                color={COLORS.textSecondary}
+                color={colors.textTertiary}
                 style={styles.chevron}
               />
             </Pressable>
@@ -130,7 +148,6 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.sm,
@@ -147,24 +164,16 @@ const styles = StyleSheet.create({
     minHeight: LAYOUT.minTouchTarget + 16,
     paddingVertical: SPACING.sm,
   },
-  itemRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
   itemRowPressed: {
-    opacity: 0.75,
+    opacity: 0.72,
   },
   rankBadge: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.sm,
-  },
-  rankBadgeFirst: {
-    backgroundColor: COLORS.primary,
   },
   infoCol: {
     flex: 1,
@@ -178,10 +187,9 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   categoryPill: {
-    backgroundColor: COLORS.lightPurple,
     paddingHorizontal: SPACING.xs,
-    paddingVertical: 1,
-    borderRadius: RADIUS.sm,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
   },
   originalCycleText: {
     flexShrink: 1,

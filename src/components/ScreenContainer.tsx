@@ -2,6 +2,7 @@ import React from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  RefreshControlProps,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -9,13 +10,15 @@ import {
   ViewStyle,
 } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, LAYOUT, SPACING } from '../constants';
+import { LAYOUT, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 
 export interface ScreenContainerProps {
   children: React.ReactNode;
   scrollable?: boolean;
   keyboardAvoiding?: boolean;
   edges?: ReadonlyArray<Edge>;
+  refreshControl?: React.ReactElement<RefreshControlProps>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
 }
@@ -25,15 +28,19 @@ export function ScreenContainer({
   scrollable = true,
   keyboardAvoiding = false,
   edges = ['top', 'left', 'right'],
+  refreshControl,
   contentContainerStyle,
   style,
 }: ScreenContainerProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   const innerContent = scrollable ? (
     <ScrollView
       style={styles.flex}
       contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
+      refreshControl={refreshControl}
     >
       {children}
     </ScrollView>
@@ -42,7 +49,10 @@ export function ScreenContainer({
   );
 
   return (
-    <SafeAreaView edges={edges} style={[styles.safeArea, style]}>
+    <SafeAreaView
+      edges={edges}
+      style={[styles.safeArea, { backgroundColor: colors.background }, style]}
+    >
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
           style={styles.flex}
@@ -60,7 +70,6 @@ export function ScreenContainer({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   flex: {
     flex: 1,
@@ -68,7 +77,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: LAYOUT.screenPaddingHorizontal,
     paddingTop: LAYOUT.screenPaddingVertical,
-    paddingBottom: SPACING.xxxl,
+    paddingBottom: SPACING.xxxl + SPACING.md,
   },
   staticContent: {
     flex: 1,

@@ -8,7 +8,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import {
   BillingCycle,
   BillingUnit,
@@ -70,11 +71,12 @@ export function SubscriptionForm({
   onSubmit,
   onCancel,
 }: SubscriptionFormProps): React.JSX.Element {
+  const { colors, shadows } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
     <KeyboardAvoidingView
-      style={styles.keyboardContainer}
+      style={[styles.keyboardContainer, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
@@ -85,8 +87,14 @@ export function SubscriptionForm({
       >
         {headerContent}
 
-        {/* Primary Billing Section */}
-        <AppCard variant="outlined" style={styles.sectionCard}>
+        <AppText
+          variant="overline"
+          color={colors.textTertiary}
+          style={styles.sectionOverline}
+        >
+          Billing details
+        </AppText>
+        <AppCard variant="elevated" style={styles.sectionCard}>
           <SubscriptionNameInput
             value={values.name}
             onChangeText={(text) => onUpdateField('name', text)}
@@ -113,14 +121,22 @@ export function SubscriptionForm({
 
           <RenewalDatePicker
             value={values.nextRenewalDate}
-            onChangeDate={(dateStr) => onUpdateField('nextRenewalDate', dateStr)}
+            onChangeDate={(dateStr) =>
+              onUpdateField('nextRenewalDate', dateStr)
+            }
             mode={mode}
             errorText={errors.nextRenewalDate}
           />
         </AppCard>
 
-        {/* Category, Reminders & Cancellation Section */}
-        <AppCard variant="outlined" style={styles.sectionCard}>
+        <AppText
+          variant="overline"
+          color={colors.textTertiary}
+          style={styles.sectionOverline}
+        >
+          Category, reminders & notes
+        </AppText>
+        <AppCard variant="elevated" style={styles.sectionCard}>
           <CategorySelector
             selectedCategory={values.category}
             onSelectCategory={onSelectCategory}
@@ -137,19 +153,29 @@ export function SubscriptionForm({
             notes={values.cancellationNotes}
             cancellationUrl={values.cancellationUrl}
             onChangeNotes={(text) => onUpdateField('cancellationNotes', text)}
-            onChangeCancellationUrl={(url) => onUpdateField('cancellationUrl', url)}
+            onChangeCancellationUrl={(url) =>
+              onUpdateField('cancellationUrl', url)
+            }
             notesErrorText={errors.cancellationNotes}
             urlErrorText={errors.cancellationUrl}
           />
         </AppCard>
 
-        {/* Save Failure / Validation Summary Alert */}
         {submitError ? (
-          <View style={styles.errorBanner} accessibilityRole="alert">
-            <AlertCircle size={18} color={COLORS.danger} />
+          <View
+            style={[
+              styles.errorBanner,
+              {
+                backgroundColor: colors.dangerLight,
+                borderColor: colors.danger,
+              },
+            ]}
+            accessibilityRole="alert"
+          >
+            <AlertCircle size={18} color={colors.danger} />
             <AppText
               variant="bodySmall"
-              color={COLORS.danger}
+              color={colors.danger}
               style={styles.errorBannerText}
             >
               {submitError}
@@ -162,7 +188,12 @@ export function SubscriptionForm({
       <View
         style={[
           styles.stickyFooter,
-          { paddingBottom: Math.max(insets.bottom, SPACING.md) },
+          shadows.md,
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderTopColor: colors.borderSubtle,
+            paddingBottom: Math.max(insets.bottom, SPACING.md),
+          },
         ]}
       >
         <AppButton
@@ -179,7 +210,7 @@ export function SubscriptionForm({
           title="Cancel"
           onPress={onCancel}
           variant="ghost"
-          size="md"
+          size="sm"
           fullWidth
           disabled={isSubmitting}
           style={styles.cancelButton}
@@ -193,7 +224,6 @@ export function SubscriptionForm({
 const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   scrollView: {
     flex: 1,
@@ -203,16 +233,18 @@ const styles = StyleSheet.create({
     paddingTop: LAYOUT.screenPaddingVertical,
     paddingBottom: SPACING.xl,
   },
+  sectionOverline: {
+    marginBottom: SPACING.xs,
+    marginLeft: 4,
+  },
   sectionCard: {
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.dangerLight,
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: COLORS.danger,
     padding: SPACING.sm,
     marginBottom: SPACING.md,
   },
@@ -221,9 +253,7 @@ const styles = StyleSheet.create({
     marginLeft: SPACING.xs,
   },
   stickyFooter: {
-    backgroundColor: COLORS.background,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
     paddingHorizontal: LAYOUT.screenPaddingHorizontal,
     paddingTop: SPACING.sm,
   },

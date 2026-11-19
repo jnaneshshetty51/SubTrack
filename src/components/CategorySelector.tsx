@@ -13,7 +13,8 @@ import {
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CATEGORY_OPTIONS } from '../constants/app';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { SubscriptionCategory } from '../types';
 import { AppText } from './AppText';
 
@@ -25,11 +26,9 @@ export interface CategorySelectorProps {
 
 function renderCategoryChipIcon(
   category: SubscriptionCategory,
-  selected: boolean
+  color: string
 ): React.ReactNode {
-  const color = selected ? COLORS.primary : COLORS.textSecondary;
-  const size = 16;
-
+  const size = 15;
   switch (category) {
     case 'entertainment':
       return <Tv size={size} color={color} />;
@@ -58,10 +57,12 @@ export function CategorySelector({
   onSelectCategory,
   errorText,
 }: CategorySelectorProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
-        <FolderKanban size={16} color={COLORS.primary} />
+        <FolderKanban size={15} color={colors.primary} />
         <AppText variant="bodySmall" weight="semibold" style={styles.labelText}>
           Category
         </AppText>
@@ -70,6 +71,7 @@ export function CategorySelector({
       <View style={styles.chipGrid} accessibilityRole="radiogroup">
         {CATEGORY_OPTIONS.map((option) => {
           const selected = selectedCategory === option.value;
+          const iconColor = selected ? colors.primary : colors.textSecondary;
           return (
             <Pressable
               key={option.value}
@@ -79,17 +81,22 @@ export function CategorySelector({
               accessibilityLabel={`Category ${option.label}`}
               style={({ pressed }) => [
                 styles.chip,
-                selected && styles.chipSelected,
+                {
+                  backgroundColor: selected
+                    ? colors.lightPurple
+                    : colors.surface,
+                  borderColor: selected ? colors.primary : colors.border,
+                },
                 pressed && styles.chipPressed,
               ]}
             >
               <View style={styles.iconWrapper}>
-                {renderCategoryChipIcon(option.value, selected)}
+                {renderCategoryChipIcon(option.value, iconColor)}
               </View>
               <AppText
                 variant="bodySmall"
                 weight={selected ? 'semibold' : 'regular'}
-                color={selected ? COLORS.primary : COLORS.textPrimary}
+                color={selected ? colors.primary : colors.textPrimary}
               >
                 {option.label}
               </AppText>
@@ -101,7 +108,7 @@ export function CategorySelector({
       {errorText ? (
         <AppText
           variant="caption"
-          color={COLORS.danger}
+          color={colors.danger}
           style={styles.errorText}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
@@ -131,26 +138,20 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   chip: {
-    minHeight: LAYOUT.minTouchTarget,
+    minHeight: LAYOUT.minTouchTarget - 4,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  chipSelected: {
-    backgroundColor: COLORS.lightPurple,
-    borderColor: COLORS.primary,
   },
   chipPressed: {
     opacity: 0.85,
   },
   iconWrapper: {
-    marginRight: SPACING.xs,
+    marginRight: 6,
   },
   errorText: {
     marginTop: SPACING.xxs,

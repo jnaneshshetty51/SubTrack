@@ -19,14 +19,21 @@ import {
   EmptyState,
   ScreenContainer,
   SubscriptionForm,
+  useToast,
 } from '../../../src/components';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../../../src/constants';
-import { useSubscriptionForm, useSubscriptions } from '../../../src/hooks';
+import { LAYOUT, RADIUS, SPACING } from '../../../src/constants';
+import {
+  useSubscriptionForm,
+  useSubscriptions,
+  useTheme,
+} from '../../../src/hooks';
 import { CreateSubscriptionInput, Subscription } from '../../../src/types';
 import { UNSAVED_CHANGES_DIALOG_CONFIG } from '../../../src/utils';
 
 export default function EditSubscriptionScreen(): React.JSX.Element {
   const router = useRouter();
+  const { colors } = useTheme();
+  const { showToast } = useToast();
   const params = useLocalSearchParams<{ id?: string }>();
   const subscriptionId = typeof params.id === 'string' ? params.id.trim() : '';
 
@@ -194,19 +201,20 @@ export default function EditSubscriptionScreen(): React.JSX.Element {
   const handleSubmit = useCallback(async () => {
     const saved = await validateAndSubmit();
     if (saved) {
+      showToast({ message: 'Subscription updated', type: 'success' });
       navigateBackSafely();
     }
-  }, [validateAndSubmit, navigateBackSafely]);
+  }, [validateAndSubmit, navigateBackSafely, showToast]);
 
   if (fetchingRecord) {
     return (
       <ScreenContainer scrollable={false}>
         <Stack.Screen options={{ title: 'Edit subscription' }} />
         <View style={styles.centeredBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color={colors.primary} />
           <AppText
             variant="bodySmall"
-            color={COLORS.textSecondary}
+            color={colors.textSecondary}
             style={styles.loadingCaption}
           >
             Loading subscription details...
@@ -222,7 +230,7 @@ export default function EditSubscriptionScreen(): React.JSX.Element {
         <Stack.Screen options={{ title: 'Edit subscription' }} />
         <View style={styles.centeredBox}>
           <EmptyState
-            icon={<AlertTriangle size={28} color={COLORS.danger} />}
+            icon={<AlertTriangle size={28} color={colors.danger} />}
             title="Subscription not found"
             description={
               loadError ??
@@ -237,7 +245,10 @@ export default function EditSubscriptionScreen(): React.JSX.Element {
   }
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={styles.safeArea}>
+    <SafeAreaView
+      edges={['left', 'right']}
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+    >
       <Stack.Screen
         options={{
           title: 'Edit subscription',
@@ -248,7 +259,7 @@ export default function EditSubscriptionScreen(): React.JSX.Element {
               accessibilityLabel="Back"
               style={styles.headerBackButton}
             >
-              <ArrowLeft size={20} color={COLORS.textPrimary} />
+              <ArrowLeft size={20} color={colors.textPrimary} />
             </Pressable>
           ),
         }}
@@ -261,13 +272,13 @@ export default function EditSubscriptionScreen(): React.JSX.Element {
         submitError={submitError}
         isSubmitting={isSubmitting}
         isFormValid={isFormValid}
-        submitLabel="Save subscription"
+        submitLabel="Save changes"
         headerContent={
           <View style={styles.introBlock}>
-            <AppText variant="title" weight="bold">
+            <AppText variant="heading" weight="bold">
               Edit subscription
             </AppText>
-            <AppText variant="bodySmall" color={COLORS.textSecondary}>
+            <AppText variant="bodySmall" color={colors.textSecondary}>
               Update billing details for {targetSubscription.name}.
             </AppText>
           </View>
@@ -291,7 +302,6 @@ export default function EditSubscriptionScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   headerBackButton: {
     width: LAYOUT.minTouchTarget,

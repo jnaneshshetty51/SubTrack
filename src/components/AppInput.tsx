@@ -7,7 +7,8 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { COLORS, LAYOUT, RADIUS, SPACING, TYPOGRAPHY } from '../constants';
+import { LAYOUT, RADIUS, SPACING, TYPOGRAPHY } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { AppText } from './AppText';
 
 export interface AppInputProps extends TextInputProps {
@@ -32,12 +33,18 @@ export function AppInput({
   onBlur,
   ...rest
 }: AppInputProps): React.JSX.Element {
+  const { colors } = useTheme();
   const [isFocused, setIsFocused] = useState(false);
 
   return (
     <View style={[styles.container, containerStyle]}>
       {label ? (
-        <AppText variant="bodySmall" weight="semibold" style={styles.label}>
+        <AppText
+          variant="bodySmall"
+          weight="semibold"
+          color={colors.textPrimary}
+          style={styles.label}
+        >
           {label}
         </AppText>
       ) : null}
@@ -45,14 +52,23 @@ export function AppInput({
       <View
         style={[
           styles.inputWrapper,
-          multiline && styles.multilineWrapper,
+          {
+            backgroundColor: isFocused ? colors.card : colors.surface,
+            borderColor: errorText
+              ? colors.danger
+              : isFocused
+              ? colors.primary
+              : colors.border,
+          },
           isFocused && styles.inputWrapperFocused,
-          Boolean(errorText) && styles.inputWrapperError,
+          multiline && styles.multilineWrapper,
         ]}
       >
-        {leftAdornment ? <View style={styles.leftAdornment}>{leftAdornment}</View> : null}
+        {leftAdornment ? (
+          <View style={styles.leftAdornment}>{leftAdornment}</View>
+        ) : null}
         <TextInput
-          placeholderTextColor={COLORS.textSecondary}
+          placeholderTextColor={colors.textTertiary}
           multiline={multiline}
           onFocus={(e) => {
             setIsFocused(true);
@@ -62,16 +78,23 @@ export function AppInput({
             setIsFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, multiline && styles.multilineInput, style]}
+          style={[
+            styles.input,
+            { color: colors.textPrimary },
+            multiline && styles.multilineInput,
+            style,
+          ]}
           {...rest}
         />
-        {rightAdornment ? <View style={styles.rightAdornment}>{rightAdornment}</View> : null}
+        {rightAdornment ? (
+          <View style={styles.rightAdornment}>{rightAdornment}</View>
+        ) : null}
       </View>
 
       {errorText ? (
         <AppText
           variant="caption"
-          color={COLORS.danger}
+          color={colors.danger}
           style={styles.feedbackText}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
@@ -79,7 +102,11 @@ export function AppInput({
           {errorText}
         </AppText>
       ) : helperText ? (
-        <AppText variant="caption" color={COLORS.textSecondary} style={styles.feedbackText}>
+        <AppText
+          variant="caption"
+          color={colors.textSecondary}
+          style={styles.feedbackText}
+        >
           {helperText}
         </AppText>
       ) : null}
@@ -93,29 +120,22 @@ const styles = StyleSheet.create({
   },
   label: {
     marginBottom: SPACING.xs,
-    color: COLORS.textPrimary,
   },
   inputWrapper: {
-    minHeight: LAYOUT.minTouchTarget,
-    backgroundColor: COLORS.surface,
+    minHeight: LAYOUT.minTouchTarget + 2,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
   },
+  inputWrapperFocused: {
+    borderWidth: 1.5,
+  },
   multilineWrapper: {
-    minHeight: 96,
+    minHeight: 100,
     alignItems: 'flex-start',
     paddingVertical: SPACING.sm,
-  },
-  inputWrapperFocused: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.background,
-  },
-  inputWrapperError: {
-    borderColor: COLORS.danger,
   },
   leftAdornment: {
     marginRight: SPACING.xs,
@@ -127,14 +147,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: TYPOGRAPHY.fontFamily,
     fontSize: TYPOGRAPHY.sizes.body,
-    color: COLORS.textPrimary,
     paddingVertical: SPACING.xs,
   },
   multilineInput: {
     textAlignVertical: 'top',
-    minHeight: 72,
+    minHeight: 74,
   },
   feedbackText: {
-    marginTop: SPACING.xxs,
+    marginTop: 6,
   },
 });

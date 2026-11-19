@@ -6,7 +6,7 @@ export interface Migration {
   up: (db: DatabaseConnection) => Promise<void>;
 }
 
-export const LATEST_SCHEMA_VERSION = 3;
+export const LATEST_SCHEMA_VERSION = 4;
 
 /**
  * Ordered, non-destructive database migrations.
@@ -123,6 +123,27 @@ export const MIGRATIONS: ReadonlyArray<Migration> = [
           subscription_id TEXT,
           created_at TEXT NOT NULL
         );
+      `);
+    },
+  },
+  {
+    version: 4,
+    name: '004_add_app_preferences',
+    up: async (db: DatabaseConnection): Promise<void> => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS app_preferences (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          theme_preference TEXT NOT NULL DEFAULT 'system' CHECK (theme_preference IN ('system', 'light', 'dark')),
+          monthly_budget_minor INTEGER CHECK (monthly_budget_minor IS NULL OR (typeof(monthly_budget_minor) = 'integer' AND monthly_budget_minor > 0)),
+          updated_at TEXT NOT NULL
+        );
+
+        INSERT OR IGNORE INTO app_preferences (
+          id,
+          theme_preference,
+          monthly_budget_minor,
+          updated_at
+        ) VALUES (1, 'system', NULL, '2026-11-19T00:00:00.000Z');
       `);
     },
   },

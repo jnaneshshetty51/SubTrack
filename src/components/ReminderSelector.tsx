@@ -2,7 +2,8 @@ import { Bell } from 'lucide-react-native';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { REMINDER_OPTIONS } from '../constants/app';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { AppText } from './AppText';
 
 export interface ReminderSelectorProps {
@@ -16,10 +17,12 @@ export function ReminderSelector({
   onSelectReminderDays,
   errorText,
 }: ReminderSelectorProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
-        <Bell size={16} color={COLORS.primary} />
+        <Bell size={15} color={colors.primary} />
         <AppText variant="bodySmall" weight="semibold" style={styles.labelText}>
           Remind me
         </AppText>
@@ -37,14 +40,19 @@ export function ReminderSelector({
               accessibilityLabel={`Remind me ${option.label}`}
               style={({ pressed }) => [
                 styles.chip,
-                selected && styles.chipSelected,
+                {
+                  backgroundColor: selected
+                    ? colors.lightPurple
+                    : colors.surface,
+                  borderColor: selected ? colors.primary : colors.border,
+                },
                 pressed && styles.chipPressed,
               ]}
             >
               <AppText
                 variant="bodySmall"
                 weight={selected ? 'semibold' : 'regular'}
-                color={selected ? COLORS.primary : COLORS.textPrimary}
+                color={selected ? colors.primary : colors.textPrimary}
               >
                 {option.label}
               </AppText>
@@ -56,7 +64,7 @@ export function ReminderSelector({
       {errorText ? (
         <AppText
           variant="caption"
-          color={COLORS.danger}
+          color={colors.danger}
           style={styles.errorText}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
@@ -86,19 +94,13 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   chip: {
-    minHeight: LAYOUT.minTouchTarget,
+    minHeight: LAYOUT.minTouchTarget - 4,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  chipSelected: {
-    backgroundColor: COLORS.lightPurple,
-    borderColor: COLORS.primary,
   },
   chipPressed: {
     opacity: 0.85,

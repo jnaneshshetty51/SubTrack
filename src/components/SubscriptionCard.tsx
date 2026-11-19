@@ -18,8 +18,15 @@ import {
   Zap,
 } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
 import { COLORS, LAYOUT, RADIUS, SPACING } from '../constants';
+import { useTheme } from '../hooks/useTheme';
 import {
   formatBillingFrequency,
   formatSubscriptionOriginalAmount,
@@ -48,7 +55,7 @@ export function renderSubscriptionCategoryIcon(
   color: string = COLORS.primary,
   size = 20
 ): React.ReactNode {
-  const iconProps = { size, color };
+  const iconProps = { size, color, strokeWidth: 2 };
   switch (category) {
     case 'entertainment':
       return <Tv {...iconProps} />;
@@ -81,6 +88,8 @@ export function SubscriptionCard({
   onPressOverflow,
   style,
 }: SubscriptionCardProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   const amountMinor =
     subscription.amount_minor ??
     subscription.amountMinor ??
@@ -105,35 +114,35 @@ export function SubscriptionCard({
 
   const statusConfig = isActive
     ? {
-        bg: COLORS.successLight,
-        text: COLORS.success,
+        bg: colors.successLight,
+        text: colors.success,
         label: 'Active',
-        icon: <CheckCircle2 size={12} color={COLORS.success} />,
+        icon: <CheckCircle2 size={12} color={colors.success} />,
       }
     : isPaused
     ? {
-        bg: COLORS.surface,
-        text: COLORS.textSecondary,
+        bg: colors.surface,
+        text: colors.textSecondary,
         label: 'Paused',
-        icon: <PauseCircle size={12} color={COLORS.textSecondary} />,
+        icon: <PauseCircle size={12} color={colors.textSecondary} />,
       }
     : {
-        bg: COLORS.surface,
-        text: COLORS.textSecondary,
+        bg: colors.surface,
+        text: colors.textTertiary,
         label: 'Archived',
-        icon: <Archive size={12} color={COLORS.textSecondary} />,
+        icon: <Archive size={12} color={colors.textTertiary} />,
       };
 
   const daysRemainingColors =
     renewal.status === 'overdue'
-      ? { bg: COLORS.dangerLight, text: COLORS.danger }
+      ? { bg: colors.dangerLight, text: colors.danger }
       : renewal.status === 'due_today'
-      ? { bg: COLORS.warningLight, text: COLORS.warning }
-      : { bg: COLORS.lightPurple, text: COLORS.primary };
+      ? { bg: colors.warningLight, text: colors.warning }
+      : { bg: colors.lightPurple, text: colors.primary };
 
   return (
     <AppCard
-      variant="outlined"
+      variant="elevated"
       onPress={onPress ? () => onPress(subscription) : undefined}
       accessibilityLabel={`${subscription.name}, ${formatCategoryLabel(
         subscription.category
@@ -142,18 +151,26 @@ export function SubscriptionCard({
       }, status ${statusConfig.label}${
         isActive ? `, ${renewal.statusLabel}` : ''
       }`}
-      style={[styles.card, isArchived && styles.cardArchived, style]}
+      style={[
+        styles.card,
+        isArchived && { opacity: 0.72, backgroundColor: colors.surfaceSubtle },
+        style,
+      ]}
     >
       <View style={styles.topRow}>
         <View
           style={[
             styles.iconContainer,
-            isArchived && styles.iconContainerArchived,
+            {
+              backgroundColor: isArchived
+                ? colors.surface
+                : colors.lightPurple,
+            },
           ]}
         >
           {renderSubscriptionCategoryIcon(
             subscription.category,
-            isArchived ? COLORS.textSecondary : COLORS.primary,
+            isArchived ? colors.textTertiary : colors.primary,
             20
           )}
         </View>
@@ -162,13 +179,13 @@ export function SubscriptionCard({
           <AppText
             variant="body"
             weight="semibold"
-            color={isArchived ? COLORS.textSecondary : COLORS.textPrimary}
-            numberOfLines={2}
+            color={isArchived ? colors.textSecondary : colors.textPrimary}
+            numberOfLines={1}
             style={styles.nameText}
           >
             {subscription.name}
           </AppText>
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textSecondary}>
             {formatCategoryLabel(subscription.category)}
           </AppText>
         </View>
@@ -177,11 +194,12 @@ export function SubscriptionCard({
           <AppText
             variant="subtitle"
             weight="bold"
-            color={isArchived ? COLORS.textSecondary : COLORS.textPrimary}
+            color={isArchived ? colors.textSecondary : colors.textPrimary}
+            numeric
           >
             {displayAmount}
           </AppText>
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textSecondary}>
             {displayFrequency}
           </AppText>
         </View>
@@ -194,27 +212,28 @@ export function SubscriptionCard({
             hitSlop={8}
             style={styles.overflowButton}
           >
-            <MoreVertical size={18} color={COLORS.textSecondary} />
+            <MoreVertical size={18} color={colors.textTertiary} />
           </Pressable>
         ) : null}
       </View>
 
-      <View style={styles.divider} />
+      <View
+        style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+      />
 
       <View style={styles.bottomRow}>
         <View style={styles.renewalRow}>
-          <Calendar size={14} color={COLORS.textSecondary} />
+          <Calendar size={13} color={colors.textTertiary} />
           <AppText
             variant="caption"
-            color={COLORS.textSecondary}
+            color={colors.textSecondary}
             style={styles.renewalText}
           >
-            Renews {renewal.formattedDate}
+            {renewal.formattedDate}
           </AppText>
         </View>
 
         <View style={styles.badgesRow}>
-          {/* Days Remaining Badge (shown for active subscriptions) */}
           {isActive ? (
             <View
               style={[
@@ -238,13 +257,8 @@ export function SubscriptionCard({
             </View>
           ) : null}
 
-          {/* Status Indicator Badge */}
           <View
-            style={[
-              styles.badgePill,
-              styles.statusPillBorder,
-              { backgroundColor: statusConfig.bg },
-            ]}
+            style={[styles.badgePill, { backgroundColor: statusConfig.bg }]}
           >
             {statusConfig.icon}
             <AppText
@@ -257,7 +271,9 @@ export function SubscriptionCard({
             </AppText>
           </View>
 
-          {onPress ? <ChevronRight size={16} color={COLORS.textSecondary} /> : null}
+          {onPress ? (
+            <ChevronRight size={15} color={colors.textTertiary} />
+          ) : null}
         </View>
       </View>
     </AppCard>
@@ -268,10 +284,6 @@ const styles = StyleSheet.create({
   card: {
     marginBottom: SPACING.sm,
   },
-  cardArchived: {
-    opacity: 0.78,
-    backgroundColor: COLORS.surface,
-  },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -280,20 +292,15 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.sm,
-  },
-  iconContainerArchived: {
-    backgroundColor: COLORS.border,
   },
   infoColumn: {
     flex: 1,
     marginRight: SPACING.sm,
   },
   nameText: {
-    flexShrink: 1,
     marginBottom: 2,
   },
   priceColumn: {
@@ -301,15 +308,14 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   overflowButton: {
-    width: LAYOUT.minTouchTarget,
-    height: LAYOUT.minTouchTarget,
+    width: LAYOUT.minTouchTarget - 8,
+    height: LAYOUT.minTouchTarget - 8,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: SPACING.xxs,
+    marginLeft: 2,
   },
   divider: {
     height: 1,
-    backgroundColor: COLORS.border,
     marginVertical: SPACING.sm,
   },
   bottomRow: {
@@ -325,24 +331,20 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   renewalText: {
-    marginLeft: SPACING.xxs,
+    marginLeft: 5,
   },
   badgesRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: SPACING.xs,
+    gap: 6,
   },
   badgePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: SPACING.xs,
+    paddingHorizontal: SPACING.xs + 2,
     paddingVertical: 4,
-    borderRadius: RADIUS.sm,
-  },
-  statusPillBorder: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: RADIUS.full,
   },
   badgeText: {
     marginLeft: 4,

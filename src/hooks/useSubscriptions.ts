@@ -16,6 +16,7 @@ import {
   getAllSubscriptions,
   getSubscriptionById,
   initializeDatabase,
+  markSubscriptionPaidAndAdvance,
   pauseSubscription,
   restoreSubscription,
   resumeSubscription,
@@ -50,6 +51,7 @@ export interface UseSubscriptionsValue {
   resume: (id: string) => Promise<Subscription>;
   archive: (id: string) => Promise<Subscription>;
   restore: (id: string, targetStatus?: 'paused' | 'active') => Promise<Subscription>;
+  markPaid: (id: string) => Promise<Subscription>;
   getById: (id: string) => Promise<Subscription | null>;
   deleteAllData: () => Promise<DeleteAllLocalDataResult>;
 }
@@ -210,6 +212,17 @@ export function SubscriptionsProvider({
     []
   );
 
+  const markPaid = useCallback(async (id: string): Promise<Subscription> => {
+    setError(null);
+    const updated = await markSubscriptionPaidAndAdvance(id);
+    const all = await getAllSubscriptions();
+    if (isMountedRef.current) {
+      setSubscriptions(all);
+    }
+    void reconcileScheduledNotifications();
+    return updated;
+  }, []);
+
   const getById = useCallback(async (id: string): Promise<Subscription | null> => {
     return getSubscriptionById(id);
   }, []);
@@ -255,6 +268,7 @@ export function SubscriptionsProvider({
       resume,
       archive,
       restore,
+      markPaid,
       getById,
       deleteAllData,
     }),
@@ -274,6 +288,7 @@ export function SubscriptionsProvider({
       resume,
       archive,
       restore,
+      markPaid,
       getById,
       deleteAllData,
     ]

@@ -1,6 +1,13 @@
 import React from 'react';
-import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { COLORS, LAYOUT, SPACING } from '../constants';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { LAYOUT, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { AppText } from './AppText';
 
 export interface SectionHeaderProps {
@@ -20,14 +27,20 @@ export function SectionHeader({
   rightElement,
   style,
 }: SectionHeaderProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <View style={[styles.container, style]}>
       <View style={styles.textColumn}>
-        <AppText variant="subtitle" weight="semibold">
+        <AppText variant="subtitle" weight="bold" color={colors.textPrimary}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" color={COLORS.textSecondary} style={styles.subtitle}>
+          <AppText
+            variant="caption"
+            color={colors.textSecondary}
+            style={styles.subtitle}
+          >
             {subtitle}
           </AppText>
         ) : null}
@@ -40,9 +53,12 @@ export function SectionHeader({
           onPress={onActionPress}
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
-          style={({ pressed }) => [styles.actionButton, pressed && styles.actionPressed]}
+          style={({ pressed }) => [
+            styles.actionButton,
+            pressed && styles.actionPressed,
+          ]}
         >
-          <AppText variant="bodySmall" weight="semibold" color={COLORS.primary}>
+          <AppText variant="bodySmall" weight="semibold" color={colors.primary}>
             {actionLabel}
           </AppText>
         </Pressable>
@@ -71,6 +87,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xs,
   },
   actionPressed: {
-    opacity: 0.75,
+    opacity: 0.7,
   },
 });

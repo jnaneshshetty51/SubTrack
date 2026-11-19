@@ -1,13 +1,14 @@
 import {
   AlertCircle,
-  CalendarRange,
   Calculator,
+  CalendarRange,
   Layers,
   TrendingUp,
 } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '../../constants';
+import { RADIUS, SPACING } from '../../constants/theme';
+import { useTheme } from '../../hooks/useTheme';
 import { SpendingInsightsOverview } from '../../services/insights';
 import { AppCard } from '../AppCard';
 import { AppText } from '../AppText';
@@ -19,16 +20,45 @@ export interface SpendingOverviewProps {
 export function SpendingOverview({
   overview,
 }: SpendingOverviewProps): React.JSX.Element {
+  const { colors, shadows } = useTheme();
+
   return (
     <View style={styles.container}>
-      {/* Primary Monthly Hero Banner */}
-      <AppCard variant="outlined" style={styles.heroCard}>
+      {/* Hero Monthly Run-Rate Card */}
+      <View
+        style={[
+          styles.heroCard,
+          shadows.md,
+          {
+            backgroundColor: colors.heroBackground,
+            borderColor: colors.heroBorder,
+          },
+        ]}
+      >
         <View style={styles.heroHeaderRow}>
-          <View style={styles.heroIconWrap}>
-            <TrendingUp size={20} color={COLORS.primary} />
+          <View
+            style={[
+              styles.heroIconWrap,
+              { backgroundColor: colors.heroSurface },
+            ]}
+          >
+            <TrendingUp size={18} color={colors.heroAccent} />
           </View>
-          <View style={styles.heroBadge}>
-            <AppText variant="caption" weight="semibold" color={COLORS.primary}>
+          <View
+            style={[
+              styles.heroBadge,
+              {
+                backgroundColor: colors.heroSurface,
+                borderColor: colors.heroBorder,
+              },
+            ]}
+          >
+            <AppText
+              variant="caption"
+              weight="semibold"
+              color={colors.heroTextPrimary}
+              numeric
+            >
               {overview.activeInrSubscriptionCount}{' '}
               {overview.activeInrSubscriptionCount === 1
                 ? 'active plan'
@@ -37,86 +67,118 @@ export function SpendingOverview({
           </View>
         </View>
 
-        <AppText variant="bodySmall" color={COLORS.textSecondary}>
-          Monthly equivalent spending
+        <AppText
+          variant="overline"
+          weight="semibold"
+          color={colors.heroTextSecondary}
+        >
+          Monthly equivalent
         </AppText>
         <AppText
           variant="display"
           weight="bold"
-          color={COLORS.textPrimary}
+          color={colors.heroTextPrimary}
+          numeric
           style={styles.heroAmount}
         >
           {overview.formattedMonthlyEquivalent}
         </AppText>
-        <AppText variant="caption" color={COLORS.textSecondary}>
-          Normalized across weekly, monthly, quarterly, and yearly active INR
-          subscriptions
+        <AppText variant="caption" color={colors.heroTextSecondary}>
+          Normalized across all active INR billing cycles
         </AppText>
-      </AppCard>
+      </View>
 
-      {/* Secondary Metrics Grid (Annual, Active Count, Average per Subscription) */}
+      {/* Secondary Metrics Row */}
       <View style={styles.metricsRow}>
-        <AppCard variant="outlined" style={styles.metricCard}>
-          <View style={styles.metricIconWrap}>
-            <CalendarRange size={16} color={COLORS.primary} />
+        <AppCard variant="elevated" style={styles.metricCard}>
+          <View
+            style={[
+              styles.metricIconWrap,
+              { backgroundColor: colors.lightPurple },
+            ]}
+          >
+            <CalendarRange size={16} color={colors.primary} />
           </View>
-          <AppText variant="caption" color={COLORS.textSecondary}>
-            Annual equivalent
+          <AppText variant="caption" color={colors.textSecondary}>
+            Annual run rate
           </AppText>
           <AppText
             variant="subtitle"
             weight="bold"
-            color={COLORS.textPrimary}
+            color={colors.textPrimary}
+            numeric
             style={styles.metricValue}
           >
             {overview.formattedAnnualEquivalent}
           </AppText>
-          <AppText variant="caption" color={COLORS.textSecondary}>
-            12-month run rate
+          <AppText variant="caption" color={colors.textTertiary}>
+            12-month projection
           </AppText>
         </AppCard>
 
-        <AppCard variant="outlined" style={styles.metricCard}>
-          <View style={styles.metricIconWrap}>
-            <Calculator size={16} color={COLORS.primary} />
+        <AppCard variant="elevated" style={styles.metricCard}>
+          <View
+            style={[
+              styles.metricIconWrap,
+              { backgroundColor: colors.lightPurple },
+            ]}
+          >
+            <Calculator size={16} color={colors.primary} />
           </View>
-          <AppText variant="caption" color={COLORS.textSecondary}>
-            Avg. / subscription
+          <AppText variant="caption" color={colors.textSecondary}>
+            Average / plan
           </AppText>
           <AppText
             variant="subtitle"
             weight="bold"
-            color={COLORS.textPrimary}
+            color={colors.textPrimary}
+            numeric
             style={styles.metricValue}
           >
             {overview.formattedAverageMonthlyEquivalent}
           </AppText>
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textTertiary}>
             Per active plan / mo
           </AppText>
         </AppCard>
       </View>
 
-      {/* Active Subscription Count Summary Card */}
-      <AppCard variant="surface" style={styles.countSummaryCard}>
+      {/* Active Subscription Count Strip */}
+      <AppCard variant="elevated" style={styles.countSummaryCard}>
         <View style={styles.countSummaryLeft}>
-          <View style={styles.countIconWrap}>
-            <Layers size={16} color={COLORS.primary} />
+          <View
+            style={[
+              styles.countIconWrap,
+              { backgroundColor: colors.lightPurple },
+            ]}
+          >
+            <Layers size={16} color={colors.primary} />
           </View>
           <View style={styles.countTextCol}>
-            <AppText variant="bodySmall" weight="semibold">
-              Active subscriptions analyzed
+            <AppText
+              variant="bodySmall"
+              weight="semibold"
+              color={colors.textPrimary}
+            >
+              Active plans analyzed
             </AppText>
-            <AppText variant="caption" color={COLORS.textSecondary}>
+            <AppText variant="caption" color={colors.textSecondary}>
               {overview.pausedSubscriptionCount > 0 ||
               overview.archivedSubscriptionCount > 0
-                ? `${overview.pausedSubscriptionCount} paused • ${overview.archivedSubscriptionCount} archived excluded`
-                : 'Paused and archived subscriptions are excluded'}
+                ? `${overview.pausedSubscriptionCount} paused · ${overview.archivedSubscriptionCount} archived excluded`
+                : 'Paused and archived plans are excluded'}
             </AppText>
           </View>
         </View>
-        <View style={styles.countPill}>
-          <AppText variant="subtitle" weight="bold" color={COLORS.primary}>
+        <View
+          style={[styles.countPill, { backgroundColor: colors.lightPurple }]}
+        >
+          <AppText
+            variant="subtitle"
+            weight="bold"
+            color={colors.primary}
+            numeric
+          >
             {overview.activeSubscriptionCount}
           </AppText>
         </View>
@@ -124,11 +186,20 @@ export function SpendingOverview({
 
       {/* Non-INR Exclusion Notice */}
       {overview.currencyExclusionNote ? (
-        <View style={styles.exclusionNotice} accessibilityRole="alert">
-          <AlertCircle size={16} color={COLORS.warning} />
+        <View
+          style={[
+            styles.exclusionNotice,
+            {
+              backgroundColor: colors.warningLight,
+              borderColor: colors.warning,
+            },
+          ]}
+          accessibilityRole="alert"
+        >
+          <AlertCircle size={16} color={colors.warning} />
           <AppText
             variant="caption"
-            color={COLORS.textPrimary}
+            color={colors.textPrimary}
             style={styles.exclusionText}
           >
             {overview.currencyExclusionNote}
@@ -145,8 +216,9 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   heroCard: {
+    borderRadius: RADIUS.xl,
     padding: SPACING.lg,
-    backgroundColor: COLORS.white,
+    borderWidth: 1,
   },
   heroHeaderRow: {
     flexDirection: 'row',
@@ -155,18 +227,17 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   heroIconWrap: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroBadge: {
-    backgroundColor: COLORS.lightPurple,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xxs,
+    paddingVertical: 4,
     borderRadius: RADIUS.full,
+    borderWidth: 1,
   },
   heroAmount: {
     marginVertical: SPACING.xxs,
@@ -180,10 +251,9 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
   },
   metricIconWrap: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.xs,
@@ -195,7 +265,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.sm + 2,
     paddingHorizontal: SPACING.md,
   },
   countSummaryLeft: {
@@ -205,10 +275,9 @@ const styles = StyleSheet.create({
     paddingRight: SPACING.sm,
   },
   countIconWrap: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.sm,
@@ -217,20 +286,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   countPill: {
-    minWidth: 36,
-    height: 32,
+    minWidth: 38,
+    height: 34,
     paddingHorizontal: SPACING.sm,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
   },
   exclusionNotice: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.warningLight,
     borderWidth: 1,
-    borderColor: COLORS.warning,
     borderRadius: RADIUS.md,
     padding: SPACING.sm,
   },

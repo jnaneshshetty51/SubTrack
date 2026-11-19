@@ -4,7 +4,8 @@ import DateTimePicker, {
 import { Calendar, ChevronDown } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import {
   advanceRenewalCalendarDate,
   formatCalendarDateParts,
@@ -23,10 +24,6 @@ export interface RenewalDatePickerProps {
   errorText?: string;
 }
 
-/**
- * Converts a YYYY-MM-DD calendar date string to a local Date at 12:00:00 noon
- * so native date pickers never experience UTC midnight day-boundary shifts.
- */
 function calendarDateStringToLocalNoonDate(dateStr: string): Date {
   const parsed = parseCalendarDate(dateStr);
   if (parsed) {
@@ -36,9 +33,6 @@ function calendarDateStringToLocalNoonDate(dateStr: string): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
 }
 
-/**
- * Extracts local calendar year, month, and day from a native Date object into YYYY-MM-DD.
- */
 function localDateToCalendarDateString(date: Date): string {
   return formatCalendarDateParts({
     year: date.getFullYear(),
@@ -53,6 +47,7 @@ export function RenewalDatePicker({
   mode = 'create',
   errorText,
 }: RenewalDatePickerProps): React.JSX.Element {
+  const { colors } = useTheme();
   const [showNativePicker, setShowNativePicker] = useState<boolean>(false);
   const [showManualInput, setShowManualInput] = useState<boolean>(false);
 
@@ -102,101 +97,88 @@ export function RenewalDatePicker({
         Next renewal date
       </AppText>
 
-      {/* Primary Native Date Trigger Button */}
       <Pressable
         onPress={() => setShowNativePicker((prev) => !prev)}
         accessibilityRole="button"
         accessibilityLabel={`Next renewal date: ${formattedDisplay}. Tap to open calendar picker.`}
         style={({ pressed }) => [
           styles.pickerTrigger,
-          Boolean(errorText) && styles.pickerTriggerError,
+          {
+            backgroundColor: colors.surface,
+            borderColor: errorText ? colors.danger : colors.border,
+          },
           pressed && styles.pickerTriggerPressed,
         ]}
       >
         <View style={styles.triggerLeft}>
-          <Calendar size={18} color={COLORS.primary} />
+          <Calendar size={18} color={colors.primary} />
           <AppText variant="body" weight="medium" style={styles.triggerText}>
             {formattedDisplay}
           </AppText>
         </View>
-        <ChevronDown size={18} color={COLORS.textSecondary} />
+        <ChevronDown size={18} color={colors.textTertiary} />
       </Pressable>
 
-      {/* Quick Calendar Presets (No 30-day approximation — uses true calendar month/year math) */}
       <View style={styles.quickPresetsRow}>
-        <Pressable
-          onPress={() => onChangeDate(todayStr)}
-          accessibilityRole="button"
-          accessibilityLabel="Set renewal date to Today"
-          style={[
-            styles.presetChip,
-            value === todayStr && styles.presetChipActive,
-          ]}
-        >
-          <AppText
-            variant="caption"
-            weight="semibold"
-            color={value === todayStr ? COLORS.primary : COLORS.textSecondary}
+        {[
+          {
+            label: 'Today',
+            active: value === todayStr,
+            onPress: () => onChangeDate(todayStr),
+            a11y: 'Set renewal date to Today',
+          },
+          {
+            label: '+1 Month',
+            active: value === nextMonthStr,
+            onPress: () => onChangeDate(nextMonthStr),
+            a11y: 'Set renewal date to 1 month from today',
+          },
+          {
+            label: '+1 Year',
+            active: value === nextYearStr,
+            onPress: () => onChangeDate(nextYearStr),
+            a11y: 'Set renewal date to 1 year from today',
+          },
+          {
+            label: 'Type YYYY-MM-DD',
+            active: showManualInput,
+            onPress: () => setShowManualInput((prev) => !prev),
+            a11y: 'Toggle manual YYYY-MM-DD date entry',
+          },
+        ].map((preset) => (
+          <Pressable
+            key={preset.label}
+            onPress={preset.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={preset.a11y}
+            style={[
+              styles.presetChip,
+              {
+                backgroundColor: preset.active
+                  ? colors.lightPurple
+                  : colors.surface,
+                borderColor: preset.active ? colors.primary : colors.border,
+              },
+            ]}
           >
-            Today
-          </AppText>
-        </Pressable>
-
-        <Pressable
-          onPress={() => onChangeDate(nextMonthStr)}
-          accessibilityRole="button"
-          accessibilityLabel="Set renewal date to 1 month from today"
-          style={[
-            styles.presetChip,
-            value === nextMonthStr && styles.presetChipActive,
-          ]}
-        >
-          <AppText
-            variant="caption"
-            weight="semibold"
-            color={value === nextMonthStr ? COLORS.primary : COLORS.textSecondary}
-          >
-            +1 Month
-          </AppText>
-        </Pressable>
-
-        <Pressable
-          onPress={() => onChangeDate(nextYearStr)}
-          accessibilityRole="button"
-          accessibilityLabel="Set renewal date to 1 year from today"
-          style={[
-            styles.presetChip,
-            value === nextYearStr && styles.presetChipActive,
-          ]}
-        >
-          <AppText
-            variant="caption"
-            weight="semibold"
-            color={value === nextYearStr ? COLORS.primary : COLORS.textSecondary}
-          >
-            +1 Year
-          </AppText>
-        </Pressable>
-
-        <Pressable
-          onPress={() => setShowManualInput((prev) => !prev)}
-          accessibilityRole="button"
-          accessibilityLabel="Toggle manual YYYY-MM-DD date entry"
-          style={[styles.presetChip, showManualInput && styles.presetChipActive]}
-        >
-          <AppText
-            variant="caption"
-            weight="semibold"
-            color={showManualInput ? COLORS.primary : COLORS.textSecondary}
-          >
-            Type YYYY-MM-DD
-          </AppText>
-        </Pressable>
+            <AppText
+              variant="caption"
+              weight="semibold"
+              color={preset.active ? colors.primary : colors.textSecondary}
+            >
+              {preset.label}
+            </AppText>
+          </Pressable>
+        ))}
       </View>
 
-      {/* Native DateTimePicker */}
       {showNativePicker ? (
-        <View style={styles.nativePickerContainer}>
+        <View
+          style={[
+            styles.nativePickerContainer,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <DateTimePicker
             value={pickerDateValue}
             mode="date"
@@ -216,7 +198,6 @@ export function RenewalDatePicker({
         </View>
       ) : null}
 
-      {/* Accessible Manual YYYY-MM-DD Input Option */}
       {showManualInput ? (
         <View style={styles.manualInputBox}>
           <AppInput
@@ -234,7 +215,7 @@ export function RenewalDatePicker({
       {errorText ? (
         <AppText
           variant="caption"
-          color={COLORS.danger}
+          color={colors.danger}
           style={styles.errorText}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
@@ -254,18 +235,13 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xs,
   },
   pickerTrigger: {
-    minHeight: LAYOUT.minTouchTarget,
-    backgroundColor: COLORS.surface,
+    minHeight: LAYOUT.minTouchTarget + 2,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  pickerTriggerError: {
-    borderColor: COLORS.danger,
   },
   pickerTriggerPressed: {
     opacity: 0.85,
@@ -286,27 +262,19 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
   },
   presetChip: {
-    minHeight: 36,
+    minHeight: 34,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 6,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  presetChipActive: {
-    backgroundColor: COLORS.lightPurple,
-    borderColor: COLORS.primary,
   },
   nativePickerContainer: {
     marginTop: SPACING.sm,
     padding: SPACING.xs,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   manualInputBox: {
     marginTop: SPACING.sm,

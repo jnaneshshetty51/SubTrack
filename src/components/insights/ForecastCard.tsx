@@ -1,7 +1,8 @@
 import { AlertCircle, CalendarClock, Info } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '../../constants';
+import { RADIUS, SPACING } from '../../constants/theme';
+import { useTheme } from '../../hooks/useTheme';
 import { FORECAST_DISCLAIMER_NOTE } from '../../services/insights';
 import { SpendingForecastResult } from '../../types';
 import { AppCard } from '../AppCard';
@@ -18,34 +19,47 @@ export function ForecastCard({
   next90DaysForecast,
   disclaimer = FORECAST_DISCLAIMER_NOTE,
 }: ForecastCardProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.container}>
       <View style={styles.cardsRow}>
-        {/* 30-Day Forecast */}
-        <AppCard variant="outlined" style={styles.forecastCard}>
+        <AppCard variant="elevated" style={styles.forecastCard}>
           <View style={styles.cardHeader}>
-            <View style={styles.iconBox}>
-              <CalendarClock size={16} color={COLORS.primary} />
+            <View
+              style={[styles.iconBox, { backgroundColor: colors.lightPurple }]}
+            >
+              <CalendarClock size={16} color={colors.primary} />
             </View>
-            <View style={styles.windowBadge}>
-              <AppText variant="caption" weight="semibold" color={COLORS.primary}>
+            <View
+              style={[
+                styles.windowBadge,
+                { backgroundColor: colors.primarySoft },
+              ]}
+            >
+              <AppText
+                variant="caption"
+                weight="semibold"
+                color={colors.primary}
+              >
                 30 days
               </AppText>
             </View>
           </View>
 
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textSecondary}>
             Next 30 days
           </AppText>
           <AppText
             variant="subtitle"
             weight="bold"
-            color={COLORS.textPrimary}
+            color={colors.textPrimary}
+            numeric
             style={styles.amountText}
           >
             {next30DaysForecast.formattedProjectedTotal}
           </AppText>
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textTertiary}>
             {next30DaysForecast.occurrenceCount}{' '}
             {next30DaysForecast.occurrenceCount === 1
               ? 'scheduled charge'
@@ -53,31 +67,42 @@ export function ForecastCard({
           </AppText>
         </AppCard>
 
-        {/* 90-Day Forecast */}
-        <AppCard variant="outlined" style={styles.forecastCard}>
+        <AppCard variant="elevated" style={styles.forecastCard}>
           <View style={styles.cardHeader}>
-            <View style={styles.iconBox}>
-              <CalendarClock size={16} color={COLORS.primary} />
+            <View
+              style={[styles.iconBox, { backgroundColor: colors.lightPurple }]}
+            >
+              <CalendarClock size={16} color={colors.primary} />
             </View>
-            <View style={styles.windowBadge}>
-              <AppText variant="caption" weight="semibold" color={COLORS.primary}>
+            <View
+              style={[
+                styles.windowBadge,
+                { backgroundColor: colors.primarySoft },
+              ]}
+            >
+              <AppText
+                variant="caption"
+                weight="semibold"
+                color={colors.primary}
+              >
                 90 days
               </AppText>
             </View>
           </View>
 
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textSecondary}>
             Next 90 days
           </AppText>
           <AppText
             variant="subtitle"
             weight="bold"
-            color={COLORS.textPrimary}
+            color={colors.textPrimary}
+            numeric
             style={styles.amountText}
           >
             {next90DaysForecast.formattedProjectedTotal}
           </AppText>
-          <AppText variant="caption" color={COLORS.textSecondary}>
+          <AppText variant="caption" color={colors.textTertiary}>
             {next90DaysForecast.occurrenceCount}{' '}
             {next90DaysForecast.occurrenceCount === 1
               ? 'scheduled charge'
@@ -86,13 +111,20 @@ export function ForecastCard({
         </AppCard>
       </View>
 
-      {/* Overdue Notice if any active INR subscription has an unresolved past renewal date */}
       {next30DaysForecast.unresolvedOverdueCount > 0 ? (
-        <View style={styles.overdueBanner}>
-          <AlertCircle size={16} color={COLORS.warning} />
+        <View
+          style={[
+            styles.overdueBanner,
+            {
+              backgroundColor: colors.warningLight,
+              borderColor: colors.warning,
+            },
+          ]}
+        >
+          <AlertCircle size={16} color={colors.warning} />
           <AppText
             variant="caption"
-            color={COLORS.textPrimary}
+            color={colors.textPrimary}
             style={styles.bannerText}
           >
             {next30DaysForecast.unresolvedOverdueCount} overdue{' '}
@@ -105,12 +137,11 @@ export function ForecastCard({
         </View>
       ) : null}
 
-      {/* Forecast Disclaimer */}
       <View style={styles.disclaimerRow}>
-        <Info size={14} color={COLORS.textSecondary} />
+        <Info size={14} color={colors.textTertiary} />
         <AppText
           variant="caption"
-          color={COLORS.textSecondary}
+          color={colors.textSecondary}
           style={styles.disclaimerText}
         >
           {disclaimer}
@@ -139,18 +170,16 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xs,
   },
   iconBox: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
   },
   windowBadge: {
-    backgroundColor: COLORS.lightPurple,
-    paddingHorizontal: SPACING.xs,
-    paddingVertical: 2,
-    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.xs + 2,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
   },
   amountText: {
     marginVertical: 2,
@@ -158,9 +187,7 @@ const styles = StyleSheet.create({
   overdueBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.warningLight,
     borderWidth: 1,
-    borderColor: COLORS.warning,
     borderRadius: RADIUS.md,
     padding: SPACING.sm,
   },

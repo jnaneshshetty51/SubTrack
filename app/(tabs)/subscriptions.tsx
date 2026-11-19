@@ -16,6 +16,8 @@ import {
   ListRenderItemInfo,
   Modal,
   Pressable,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -30,12 +32,11 @@ import {
 } from '../../src/components';
 import {
   CATEGORY_OPTIONS,
-  COLORS,
   LAYOUT,
   RADIUS,
   SPACING,
 } from '../../src/constants';
-import { useSubscriptions } from '../../src/hooks';
+import { useSubscriptions, useTheme } from '../../src/hooks';
 import {
   queryAndSortSubscriptions,
   SUBSCRIPTION_SORT_OPTIONS,
@@ -58,16 +59,19 @@ const STATUS_SEGMENTS: ReadonlyArray<{
 
 export default function SubscriptionsScreen(): React.JSX.Element {
   const router = useRouter();
+  const { colors, shadows } = useTheme();
   const { subscriptions, error, refreshSubscriptions } = useSubscriptions();
 
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<SubscriptionStatusFilter>('all');
+  const [statusFilter, setStatusFilter] =
+    useState<SubscriptionStatusFilter>('all');
   const [categoryFilter, setCategoryFilter] =
     useState<SubscriptionCategoryFilter>('all');
   const [sortBy, setSortBy] = useState<SubscriptionSortOption>('renewal_asc');
 
   const [categorySheetOpen, setCategorySheetOpen] = useState<boolean>(false);
   const [sortSheetOpen, setSortSheetOpen] = useState<boolean>(false);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
 
   const hasFocusedOnceRef = useRef<boolean>(false);
 
@@ -81,6 +85,15 @@ export default function SubscriptionsScreen(): React.JSX.Element {
     }, [refreshSubscriptions])
   );
 
+  const handlePullRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refreshSubscriptions();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshSubscriptions]);
+
   const queryResult = useMemo(
     () =>
       queryAndSortSubscriptions(subscriptions, {
@@ -91,18 +104,6 @@ export default function SubscriptionsScreen(): React.JSX.Element {
       }),
     [subscriptions, searchQuery, statusFilter, categoryFilter, sortBy]
   );
-
-  const selectedSortLabel = useMemo(() => {
-    const found = SUBSCRIPTION_SORT_OPTIONS.find((opt) => opt.value === sortBy);
-    return found ? found.shortLabel : 'Soonest first';
-  }, [sortBy]);
-
-  const selectedCategoryLabel = useMemo(() => {
-    if (categoryFilter === 'all') {
-      return 'All categories';
-    }
-    return formatCategoryLabel(categoryFilter);
-  }, [categoryFilter]);
 
   const handleOpenAdd = useCallback(() => {
     router.push('/subscription/add');
@@ -125,6 +126,15 @@ export default function SubscriptionsScreen(): React.JSX.Element {
     setCategoryFilter('all');
   }, []);
 
+  const selectedCategoryLabel =
+    categoryFilter === 'all'
+      ? 'All categories'
+      : formatCategoryLabel(categoryFilter);
+
+  const selectedSortLabel =
+    SUBSCRIPTION_SORT_OPTIONS.find((opt) => opt.value === sortBy)?.shortLabel ??
+    'Soonest first';
+
   const renderSubscriptionItem = useCallback(
     ({ item }: ListRenderItemInfo<Subscription>) => (
       <SubscriptionCard subscription={item} onPress={handleOpenDetails} />
@@ -138,7 +148,7 @@ export default function SubscriptionsScreen(): React.JSX.Element {
     if (error) {
       return (
         <EmptyState
-          icon={<AlertTriangle size={28} color={COLORS.danger} />}
+          icon={<AlertTriangle size={26} color={colors.danger} />}
           title="Could not load subscriptions"
           description={error}
           actionLabel="Retry"
@@ -152,7 +162,7 @@ export default function SubscriptionsScreen(): React.JSX.Element {
     if (queryResult.counts.all === 0) {
       return (
         <EmptyState
-          icon={<CreditCard size={28} color={COLORS.primary} />}
+          icon={<CreditCard size={26} color={colors.primary} />}
           title="No subscriptions yet"
           description="Add your first subscription to start tracking recurring payments."
           actionLabel="Add subscription"
@@ -168,7 +178,7 @@ export default function SubscriptionsScreen(): React.JSX.Element {
     ) {
       return (
         <EmptyState
-          icon={<Archive size={28} color={COLORS.textSecondary} />}
+          icon={<Archive size={26} color={colors.textSecondary} />}
           title="Nothing archived"
           description="Archived subscriptions will appear here."
         />
@@ -177,7 +187,7 @@ export default function SubscriptionsScreen(): React.JSX.Element {
 
     return (
       <EmptyState
-        icon={<Search size={28} color={COLORS.primary} />}
+        icon={<Search size={26} color={colors.primary} />}
         title="No matching subscriptions"
         description="Try another search or clear your filters."
         actionLabel="Clear filters"
@@ -187,7 +197,10 @@ export default function SubscriptionsScreen(): React.JSX.Element {
   };
 
   return (
-    <ScreenContainer scrollable={false} contentContainerStyle={styles.screenContent}>
+    <ScreenContainer
+      scrollable={false}
+      contentContainerStyle={styles.screenContent}
+    >
       <FlatList
         data={error ? [] : queryResult.items}
         keyExtractor={keyExtractor}
@@ -197,6 +210,14 @@ export default function SubscriptionsScreen(): React.JSX.Element {
         initialNumToRender={12}
         maxToRenderPerBatch={12}
         windowSize={5}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handlePullRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
           <View style={styles.headerSection}>
@@ -204,20 +225,30 @@ export default function SubscriptionsScreen(): React.JSX.Element {
             <View style={styles.titleRow}>
               <View style={styles.titleColumn}>
                 <View style={styles.titleWithCountRow}>
-                  <AppText variant="heading" weight="bold">
+                  <AppText
+                    variant="heading"
+                    weight="bold"
+                    color={colors.textPrimary}
+                  >
                     Subscriptions
                   </AppText>
-                  <View style={styles.totalCountBadge}>
+                  <View
+                    style={[
+                      styles.totalCountBadge,
+                      { backgroundColor: colors.lightPurple },
+                    ]}
+                  >
                     <AppText
                       variant="caption"
                       weight="bold"
-                      color={COLORS.primary}
+                      color={colors.primary}
+                      numeric
                     >
                       {queryResult.counts.all}
                     </AppText>
                   </View>
                 </View>
-                <AppText variant="bodySmall" color={COLORS.textSecondary}>
+                <AppText variant="bodySmall" color={colors.textSecondary}>
                   Manage all your recurring payments
                 </AppText>
               </View>
@@ -226,8 +257,8 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                 title="Add"
                 onPress={handleOpenAdd}
                 variant="primary"
-                size="md"
-                leftIcon={<Plus size={18} color={COLORS.white} />}
+                size="sm"
+                leftIcon={<Plus size={16} color={colors.white} />}
                 accessibilityLabel="Add subscription"
               />
             </View>
@@ -237,7 +268,7 @@ export default function SubscriptionsScreen(): React.JSX.Element {
               placeholder="Search subscriptions..."
               value={searchQuery}
               onChangeText={setSearchQuery}
-              leftAdornment={<Search size={18} color={COLORS.textSecondary} />}
+              leftAdornment={<Search size={18} color={colors.textTertiary} />}
               rightAdornment={
                 searchQuery.length > 0 ? (
                   <Pressable
@@ -247,7 +278,7 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                     hitSlop={8}
                     style={styles.clearSearchBtn}
                   >
-                    <X size={16} color={COLORS.textSecondary} />
+                    <X size={16} color={colors.textSecondary} />
                   </Pressable>
                 ) : null
               }
@@ -257,8 +288,17 @@ export default function SubscriptionsScreen(): React.JSX.Element {
               accessibilityLabel="Search subscriptions"
             />
 
-            {/* Segmented Status Filters (All, Active, Paused, Archived) */}
-            <View style={styles.segmentedRow} accessibilityRole="tablist">
+            {/* Apple-Style Recessed Segmented Control */}
+            <View
+              style={[
+                styles.segmentedTrack,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderSubtle,
+                },
+              ]}
+              accessibilityRole="tablist"
+            >
               {STATUS_SEGMENTS.map((segment) => {
                 const isSelected = statusFilter === segment.value;
                 const count = queryResult.counts[segment.value];
@@ -272,14 +312,21 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                     accessibilityLabel={`${segment.label} subscriptions, ${count} items`}
                     style={[
                       styles.segmentTab,
-                      isSelected && styles.segmentTabSelected,
+                      isSelected && [
+                        styles.segmentTabSelected,
+                        shadows.sm,
+                        { backgroundColor: colors.card },
+                      ],
                     ]}
                   >
                     <AppText
                       variant="caption"
-                      weight={isSelected ? 'semibold' : 'medium'}
-                      color={isSelected ? COLORS.primary : COLORS.textSecondary}
+                      weight={isSelected ? 'bold' : 'medium'}
+                      color={
+                        isSelected ? colors.primary : colors.textSecondary
+                      }
                       numberOfLines={1}
+                      numeric
                     >
                       {segment.label} ({count})
                     </AppText>
@@ -296,15 +343,25 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                 accessibilityLabel={`Filter by category, currently ${selectedCategoryLabel}`}
                 style={[
                   styles.controlTrigger,
-                  categoryFilter !== 'all' && styles.controlTriggerActive,
+                  shadows.sm,
+                  {
+                    backgroundColor:
+                      categoryFilter !== 'all'
+                        ? colors.lightPurple
+                        : colors.card,
+                    borderColor:
+                      categoryFilter !== 'all'
+                        ? colors.primary
+                        : colors.borderSubtle,
+                  },
                 ]}
               >
                 <Filter
-                  size={15}
+                  size={14}
                   color={
                     categoryFilter !== 'all'
-                      ? COLORS.primary
-                      : COLORS.textSecondary
+                      ? colors.primary
+                      : colors.textSecondary
                   }
                 />
                 <AppText
@@ -312,8 +369,8 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                   weight="semibold"
                   color={
                     categoryFilter !== 'all'
-                      ? COLORS.primary
-                      : COLORS.textPrimary
+                      ? colors.primary
+                      : colors.textPrimary
                   }
                   numberOfLines={1}
                   style={styles.controlTriggerText}
@@ -326,13 +383,20 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                 onPress={() => setSortSheetOpen(true)}
                 accessibilityRole="button"
                 accessibilityLabel={`Sort subscriptions, currently ${selectedSortLabel}`}
-                style={styles.controlTrigger}
+                style={[
+                  styles.controlTrigger,
+                  shadows.sm,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.borderSubtle,
+                  },
+                ]}
               >
-                <ArrowUpDown size={15} color={COLORS.primary} />
+                <ArrowUpDown size={14} color={colors.primary} />
                 <AppText
                   variant="caption"
                   weight="semibold"
-                  color={COLORS.textPrimary}
+                  color={colors.textPrimary}
                   numberOfLines={1}
                   style={styles.controlTriggerText}
                 >
@@ -345,22 +409,29 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                   onPress={handleClearAllFilters}
                   accessibilityRole="button"
                   accessibilityLabel="Reset filters"
-                  style={styles.resetPill}
+                  style={[
+                    styles.resetPill,
+                    { backgroundColor: colors.lightPurple },
+                  ]}
                 >
-                  <X size={14} color={COLORS.primary} />
-                  <AppText variant="caption" weight="semibold" color={COLORS.primary}>
+                  <X size={14} color={colors.primary} />
+                  <AppText
+                    variant="caption"
+                    weight="semibold"
+                    color={colors.primary}
+                  >
                     Reset
                   </AppText>
                 </Pressable>
               ) : null}
             </View>
 
-            {/* Mixed Currency Price Sort Notice */}
             {queryResult.hasMixedCurrencies &&
             (sortBy === 'price_desc' || sortBy === 'price_asc') ? (
               <View style={styles.currencyGroupNotice}>
-                <AppText variant="caption" color={COLORS.textSecondary}>
-                  Sorted by normalized monthly cost, grouped by currency (INR first).
+                <AppText variant="caption" color={colors.textSecondary}>
+                  Sorted by normalized monthly cost, grouped by currency (INR
+                  first).
                 </AppText>
               </View>
             ) : null}
@@ -369,18 +440,30 @@ export default function SubscriptionsScreen(): React.JSX.Element {
         ListEmptyComponent={renderEmptyComponent}
       />
 
-      {/* Compact Category Filter Bottom Sheet Modal */}
+      {/* Category Filter Bottom Sheet Modal */}
       <Modal
         visible={categorySheetOpen}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setCategorySheetOpen(false)}
       >
         <Pressable
-          style={styles.modalBackdrop}
+          style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}
           onPress={() => setCategorySheetOpen(false)}
         >
-          <Pressable style={styles.sheetContainer} onPress={() => undefined}>
+          <Pressable
+            style={[
+              styles.sheetContainer,
+              { backgroundColor: colors.surfaceElevated },
+            ]}
+            onPress={() => undefined}
+          >
+            <View
+              style={[
+                styles.sheetHandle,
+                { backgroundColor: colors.border },
+              ]}
+            />
             <View style={styles.sheetHeaderRow}>
               <AppText variant="subtitle" weight="bold">
                 Filter by category
@@ -391,87 +474,107 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                 accessibilityLabel="Close category filter"
                 style={styles.sheetCloseBtn}
               >
-                <X size={18} color={COLORS.textPrimary} />
+                <X size={18} color={colors.textPrimary} />
               </Pressable>
             </View>
 
-            <Pressable
-              onPress={() => {
-                setCategoryFilter('all');
-                setCategorySheetOpen(false);
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: categoryFilter === 'all' }}
-              style={[
-                styles.sheetOptionRow,
-                categoryFilter === 'all' && styles.sheetOptionSelected,
-              ]}
-            >
-              <AppText
-                variant="body"
-                weight={categoryFilter === 'all' ? 'semibold' : 'regular'}
-                color={
-                  categoryFilter === 'all' ? COLORS.primary : COLORS.textPrimary
-                }
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Pressable
+                onPress={() => {
+                  setCategoryFilter('all');
+                  setCategorySheetOpen(false);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: categoryFilter === 'all' }}
+                style={[
+                  styles.sheetOptionRow,
+                  categoryFilter === 'all' && {
+                    backgroundColor: colors.lightPurple,
+                  },
+                ]}
               >
-                All categories
-              </AppText>
-              {categoryFilter === 'all' ? (
-                <Check size={18} color={COLORS.primary} />
-              ) : null}
-            </Pressable>
-
-            {CATEGORY_OPTIONS.map((cat) => {
-              const selected = categoryFilter === cat.value;
-              return (
-                <Pressable
-                  key={cat.value}
-                  onPress={() => {
-                    setCategoryFilter(cat.value);
-                    setCategorySheetOpen(false);
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  style={[
-                    styles.sheetOptionRow,
-                    selected && styles.sheetOptionSelected,
-                  ]}
+                <AppText
+                  variant="body"
+                  weight={categoryFilter === 'all' ? 'semibold' : 'regular'}
+                  color={
+                    categoryFilter === 'all'
+                      ? colors.primary
+                      : colors.textPrimary
+                  }
                 >
-                  <View style={styles.sheetOptionLeft}>
-                    {renderSubscriptionCategoryIcon(
-                      cat.value,
-                      selected ? COLORS.primary : COLORS.textSecondary,
-                      18
-                    )}
-                    <AppText
-                      variant="body"
-                      weight={selected ? 'semibold' : 'regular'}
-                      color={selected ? COLORS.primary : COLORS.textPrimary}
-                      style={styles.sheetOptionLabel}
-                    >
-                      {cat.label}
-                    </AppText>
-                  </View>
-                  {selected ? <Check size={18} color={COLORS.primary} /> : null}
-                </Pressable>
-              );
-            })}
+                  All categories
+                </AppText>
+                {categoryFilter === 'all' ? (
+                  <Check size={18} color={colors.primary} />
+                ) : null}
+              </Pressable>
+
+              {CATEGORY_OPTIONS.map((cat) => {
+                const selected = categoryFilter === cat.value;
+                return (
+                  <Pressable
+                    key={cat.value}
+                    onPress={() => {
+                      setCategoryFilter(cat.value);
+                      setCategorySheetOpen(false);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    style={[
+                      styles.sheetOptionRow,
+                      selected && { backgroundColor: colors.lightPurple },
+                    ]}
+                  >
+                    <View style={styles.sheetOptionLeft}>
+                      {renderSubscriptionCategoryIcon(
+                        cat.value,
+                        selected ? colors.primary : colors.textSecondary,
+                        18
+                      )}
+                      <AppText
+                        variant="body"
+                        weight={selected ? 'semibold' : 'regular'}
+                        color={selected ? colors.primary : colors.textPrimary}
+                        style={styles.sheetOptionLabel}
+                      >
+                        {cat.label}
+                      </AppText>
+                    </View>
+                    {selected ? (
+                      <Check size={18} color={colors.primary} />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
 
-      {/* Compact Sort Options Bottom Sheet Modal */}
+      {/* Sort Options Bottom Sheet Modal */}
       <Modal
         visible={sortSheetOpen}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setSortSheetOpen(false)}
       >
         <Pressable
-          style={styles.modalBackdrop}
+          style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}
           onPress={() => setSortSheetOpen(false)}
         >
-          <Pressable style={styles.sheetContainer} onPress={() => undefined}>
+          <Pressable
+            style={[
+              styles.sheetContainer,
+              { backgroundColor: colors.surfaceElevated },
+            ]}
+            onPress={() => undefined}
+          >
+            <View
+              style={[
+                styles.sheetHandle,
+                { backgroundColor: colors.border },
+              ]}
+            />
             <View style={styles.sheetHeaderRow}>
               <AppText variant="subtitle" weight="bold">
                 Sort subscriptions
@@ -482,13 +585,13 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                 accessibilityLabel="Close sort menu"
                 style={styles.sheetCloseBtn}
               >
-                <X size={18} color={COLORS.textPrimary} />
+                <X size={18} color={colors.textPrimary} />
               </Pressable>
             </View>
 
             <AppText
               variant="caption"
-              color={COLORS.textSecondary}
+              color={colors.textSecondary}
               style={styles.sortSubtitleNote}
             >
               Price sorting compares normalized monthly equivalent amounts.
@@ -507,17 +610,19 @@ export default function SubscriptionsScreen(): React.JSX.Element {
                   accessibilityState={{ selected }}
                   style={[
                     styles.sheetOptionRow,
-                    selected && styles.sheetOptionSelected,
+                    selected && { backgroundColor: colors.lightPurple },
                   ]}
                 >
                   <AppText
                     variant="body"
                     weight={selected ? 'semibold' : 'regular'}
-                    color={selected ? COLORS.primary : COLORS.textPrimary}
+                    color={selected ? colors.primary : colors.textPrimary}
                   >
                     {option.label}
                   </AppText>
-                  {selected ? <Check size={18} color={COLORS.primary} /> : null}
+                  {selected ? (
+                    <Check size={18} color={colors.primary} />
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -533,7 +638,7 @@ const styles = StyleSheet.create({
     paddingTop: LAYOUT.screenPaddingVertical,
   },
   listContent: {
-    paddingBottom: SPACING.xxxl,
+    paddingBottom: SPACING.xxxl + SPACING.md,
   },
   headerSection: {
     marginBottom: SPACING.sm,
@@ -557,7 +662,6 @@ const styles = StyleSheet.create({
     minWidth: 28,
     height: 24,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: SPACING.xs,
@@ -571,26 +675,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentedRow: {
+  segmentedTrack: {
     flexDirection: 'row',
-    gap: 6,
+    padding: 4,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
     marginBottom: SPACING.sm,
+    gap: 2,
   },
   segmentTab: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    minHeight: 38,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  segmentTabSelected: {
-    backgroundColor: COLORS.lightPurple,
-    borderColor: COLORS.primary,
-  },
+  segmentTabSelected: {},
   controlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -599,33 +700,26 @@ const styles = StyleSheet.create({
   },
   controlTrigger: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.sm,
-  },
-  controlTriggerActive: {
-    backgroundColor: COLORS.lightPurple,
-    borderColor: COLORS.primary,
   },
   controlTriggerText: {
     marginLeft: 6,
     flexShrink: 1,
   },
   resetPill: {
-    minHeight: 44,
+    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
     paddingHorizontal: SPACING.sm,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.lightPurple,
   },
   currencyGroupNotice: {
     marginTop: 4,
@@ -633,17 +727,22 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(23, 23, 28, 0.45)',
     justifyContent: 'flex-end',
   },
   sheetContainer: {
-    backgroundColor: COLORS.background,
     borderTopLeftRadius: RADIUS.xl,
     borderTopRightRadius: RADIUS.xl,
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
+    paddingTop: SPACING.sm,
     paddingBottom: SPACING.xxl,
     maxHeight: '80%',
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: RADIUS.full,
+    alignSelf: 'center',
+    marginBottom: SPACING.sm,
   },
   sheetHeaderRow: {
     flexDirection: 'row',
@@ -668,9 +767,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     borderRadius: RADIUS.md,
     marginBottom: 4,
-  },
-  sheetOptionSelected: {
-    backgroundColor: COLORS.lightPurple,
   },
   sheetOptionLeft: {
     flexDirection: 'row',

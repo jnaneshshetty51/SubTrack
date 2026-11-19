@@ -5,7 +5,8 @@ import {
   BILLING_CYCLE_OPTIONS,
   CUSTOM_BILLING_UNIT_OPTIONS,
 } from '../constants/app';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { BillingCycle, BillingUnit } from '../types';
 import { AppInput } from './AppInput';
 import { AppText } from './AppText';
@@ -29,10 +30,12 @@ export function BillingCycleSelector({
   onSelectCustomUnit,
   errorText,
 }: BillingCycleSelectorProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
-        <Repeat size={16} color={COLORS.primary} />
+        <Repeat size={15} color={colors.primary} />
         <AppText variant="bodySmall" weight="semibold" style={styles.labelText}>
           Billing cycle
         </AppText>
@@ -50,14 +53,19 @@ export function BillingCycleSelector({
               accessibilityLabel={`Billing cycle ${option.label}`}
               style={({ pressed }) => [
                 styles.chip,
-                selected && styles.chipSelected,
+                {
+                  backgroundColor: selected
+                    ? colors.lightPurple
+                    : colors.surface,
+                  borderColor: selected ? colors.primary : colors.border,
+                },
                 pressed && styles.chipPressed,
               ]}
             >
               <AppText
                 variant="bodySmall"
                 weight={selected ? 'semibold' : 'regular'}
-                color={selected ? COLORS.primary : COLORS.textPrimary}
+                color={selected ? colors.primary : colors.textPrimary}
               >
                 {option.label}
               </AppText>
@@ -67,11 +75,16 @@ export function BillingCycleSelector({
       </View>
 
       {selectedCycle === 'custom' ? (
-        <View style={styles.customBox}>
+        <View
+          style={[
+            styles.customBox,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <AppText
             variant="caption"
             weight="semibold"
-            color={COLORS.textSecondary}
+            color={colors.textSecondary}
             style={styles.customTitle}
           >
             Custom billing frequency
@@ -91,7 +104,11 @@ export function BillingCycleSelector({
             </View>
 
             <View style={styles.unitSelectorColumn}>
-              <AppText variant="bodySmall" weight="semibold" style={styles.unitLabel}>
+              <AppText
+                variant="bodySmall"
+                weight="semibold"
+                style={styles.unitLabel}
+              >
                 Unit
               </AppText>
               <View style={styles.unitRow}>
@@ -106,13 +123,22 @@ export function BillingCycleSelector({
                       accessibilityLabel={`Custom unit ${unitOption.label}`}
                       style={[
                         styles.unitChip,
-                        isUnitSelected && styles.chipSelected,
+                        {
+                          backgroundColor: isUnitSelected
+                            ? colors.lightPurple
+                            : colors.card,
+                          borderColor: isUnitSelected
+                            ? colors.primary
+                            : colors.border,
+                        },
                       ]}
                     >
                       <AppText
                         variant="caption"
                         weight={isUnitSelected ? 'semibold' : 'regular'}
-                        color={isUnitSelected ? COLORS.primary : COLORS.textPrimary}
+                        color={
+                          isUnitSelected ? colors.primary : colors.textPrimary
+                        }
                       >
                         {unitOption.label}
                       </AppText>
@@ -128,7 +154,7 @@ export function BillingCycleSelector({
       {errorText ? (
         <AppText
           variant="caption"
-          color={COLORS.danger}
+          color={colors.danger}
           style={styles.errorText}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
@@ -158,19 +184,13 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   chip: {
-    minHeight: LAYOUT.minTouchTarget,
+    minHeight: LAYOUT.minTouchTarget - 4,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  chipSelected: {
-    backgroundColor: COLORS.lightPurple,
-    borderColor: COLORS.primary,
   },
   chipPressed: {
     opacity: 0.85,
@@ -179,9 +199,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     padding: SPACING.sm,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   customTitle: {
     marginBottom: SPACING.xs,
@@ -206,12 +224,10 @@ const styles = StyleSheet.create({
     gap: SPACING.xxs,
   },
   unitChip: {
-    minHeight: LAYOUT.minTouchTarget,
+    minHeight: LAYOUT.minTouchTarget - 4,
     paddingHorizontal: SPACING.sm,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

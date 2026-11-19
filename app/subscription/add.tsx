@@ -1,17 +1,40 @@
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppText, SubscriptionForm } from '../../src/components';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../../src/constants';
-import { useSubscriptionForm, useSubscriptions } from '../../src/hooks';
+import {
+  AppText,
+  QuickPresetsBar,
+  SmartImportSheet,
+  SubscriptionForm,
+  useToast,
+} from '../../src/components';
+import { LAYOUT, RADIUS, SPACING } from '../../src/constants';
+import {
+  useSubscriptionForm,
+  useSubscriptions,
+  useTheme,
+} from '../../src/hooks';
+import {
+  ParsedReceiptResult,
+  ServicePreset,
+} from '../../src/services/receiptParser';
 import { CreateSubscriptionInput } from '../../src/types';
-import { UNSAVED_CHANGES_DIALOG_CONFIG } from '../../src/utils';
+import {
+  advanceRenewalCalendarDate,
+  getTodayCalendarDateString,
+  UNSAVED_CHANGES_DIALOG_CONFIG,
+} from '../../src/utils';
 
 export default function AddSubscriptionScreen(): React.JSX.Element {
   const router = useRouter();
+  const { colors } = useTheme();
+  const { showToast } = useToast();
   const { create } = useSubscriptions();
+
+  const [smartImportOpen, setSmartImportOpen] = useState<boolean>(false);
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
 
   const hasNavigatedAfterSaveRef = useRef<boolean>(false);
 
@@ -30,6 +53,7 @@ export default function AddSubscriptionScreen(): React.JSX.Element {
     isFormValid,
     hasUnsavedChanges,
     updateField,
+    applyPatch,
     setBillingCycle,
     setCustomInterval,
     setCustomUnit,
@@ -109,15 +133,70 @@ export default function AddSubscriptionScreen(): React.JSX.Element {
     );
   }, [isSubmitting, hasUnsavedChanges, router, navigateBackSafely]);
 
+  const handleSelectPreset = useCallback(
+    (preset: ServicePreset) => {
+      setSelectedPresetId(preset.id);
+      const today = getTodayCalendarDateString();
+      const suggestedRenewal = advanceRenewalCalendarDate(
+        today,
+        preset.billingInterval,
+        preset.billingUnit
+      );
+      applyPatch({
+        name: preset.name,
+        amount: preset.amount,
+        category: preset.category,
+        billingCycle: preset.billingCycle,
+        customInterval: String(preset.billingInterval),
+        customUnit: preset.billingUnit,
+        nextRenewalDate: suggestedRenewal,
+        cancellationUrl: preset.cancellationUrl,
+      });
+      showToast({ message: `Filled ${preset.name} preset`, type: 'info' });
+    },
+    [applyPatch, showToast]
+  );
+
+  const handleApplyParsedReceipt = useCallback(
+    (parsed: ParsedReceiptResult) => {
+      setSelectedPresetId(parsed.detectedPresetId);
+      applyPatch({
+        ...(parsed.name ? { name: parsed.name } : {}),
+        ...(parsed.amount ? { amount: parsed.amount } : {}),
+        ...(parsed.category ? { category: parsed.category } : {}),
+        ...(parsed.billingCycle ? { billingCycle: parsed.billingCycle } : {}),
+        ...(parsed.billingInterval
+          ? { customInterval: String(parsed.billingInterval) }
+          : {}),
+        ...(parsed.billingUnit ? { customUnit: parsed.billingUnit } : {}),
+        ...(parsed.nextRenewalDate
+          ? { nextRenewalDate: parsed.nextRenewalDate }
+          : {}),
+        ...(parsed.cancellationUrl
+          ? { cancellationUrl: parsed.cancellationUrl }
+          : {}),
+      });
+      showToast({
+        message: `Auto-filled ${parsed.matchedFields.length} fields from receipt`,
+        type: 'success',
+      });
+    },
+    [applyPatch, showToast]
+  );
+
   const handleSubmit = useCallback(async () => {
     const saved = await validateAndSubmit();
     if (saved) {
+      showToast({ message: 'Subscription saved', type: 'success' });
       navigateBackSafely();
     }
-  }, [validateAndSubmit, navigateBackSafely]);
+  }, [validateAndSubmit, navigateBackSafely, showToast]);
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={styles.safeArea}>
+    <SafeAreaView
+      edges={['left', 'right']}
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+    >
       <Stack.Screen
         options={{
           title: 'Add subscription',
@@ -128,7 +207,7 @@ export default function AddSubscriptionScreen(): React.JSX.Element {
               accessibilityLabel="Back"
               style={styles.headerBackButton}
             >
-              <ArrowLeft size={20} color={COLORS.textPrimary} />
+              <ArrowLeft size={20} color={colors.textPrimary} />
             </Pressable>
           ),
         }}
@@ -143,13 +222,20 @@ export default function AddSubscriptionScreen(): React.JSX.Element {
         isFormValid={isFormValid}
         submitLabel="Save subscription"
         headerContent={
-          <View style={styles.introBlock}>
-            <AppText variant="title" weight="bold">
-              Add subscription
-            </AppText>
-            <AppText variant="bodySmall" color={COLORS.textSecondary}>
-              Track your recurring subscription expenses in INR (₹).
-            </AppText>
+          <View>
+            <View style={styles.introBlock}>
+              <AppText variant="heading" weight="bold">
+                New subscription
+              </AppText>
+              <AppText variant="bodySmall" color={colors.textSecondary}>
+                Pick a preset, paste a bank SMS, or enter details manually.
+              </AppText>
+            </View>
+            <QuickPresetsBar
+              selectedPresetId={selectedPresetId}
+              onSelectPreset={handleSelectPreset}
+              onPressSmartImport={() => setSmartImportOpen(true)}
+            />
           </View>
         }
         onUpdateField={updateField}
@@ -164,6 +250,12 @@ export default function AddSubscriptionScreen(): React.JSX.Element {
         }}
         onCancel={handleRequestClose}
       />
+
+      <SmartImportSheet
+        visible={smartImportOpen}
+        onClose={() => setSmartImportOpen(false)}
+        onApplyParsedReceipt={handleApplyParsedReceipt}
+      />
     </SafeAreaView>
   );
 }
@@ -171,7 +263,6 @@ export default function AddSubscriptionScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   headerBackButton: {
     width: LAYOUT.minTouchTarget,

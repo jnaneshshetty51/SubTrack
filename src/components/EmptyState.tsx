@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '../constants';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { AppButton } from './AppButton';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
@@ -26,17 +27,35 @@ export function EmptyState({
   onSecondaryActionPress,
   style,
 }: EmptyStateProps): React.JSX.Element {
-  return (
-    <AppCard variant="surface" style={[styles.container, style]}>
-      {icon ? <View style={styles.iconCircle}>{icon}</View> : null}
+  const { colors } = useTheme();
 
-      <AppText variant="subtitle" weight="semibold" align="center" style={styles.title}>
+  return (
+    <AppCard variant="elevated" style={[styles.container, style]}>
+      {icon ? (
+        <View
+          style={[styles.iconHalo, { backgroundColor: colors.primarySoft }]}
+        >
+          <View
+            style={[styles.iconCircle, { backgroundColor: colors.lightPurple }]}
+          >
+            {icon}
+          </View>
+        </View>
+      ) : null}
+
+      <AppText
+        variant="title"
+        weight="bold"
+        align="center"
+        color={colors.textPrimary}
+        style={styles.title}
+      >
         {title}
       </AppText>
 
       <AppText
         variant="bodySmall"
-        color={COLORS.textSecondary}
+        color={colors.textSecondary}
         align="center"
         style={styles.description}
       >
@@ -45,7 +64,12 @@ export function EmptyState({
 
       {actionLabel && onActionPress ? (
         <View style={styles.actionWrapper}>
-          <AppButton title={actionLabel} onPress={onActionPress} variant="primary" />
+          <AppButton
+            title={actionLabel}
+            onPress={onActionPress}
+            variant="primary"
+            size="md"
+          />
         </View>
       ) : null}
 
@@ -55,6 +79,7 @@ export function EmptyState({
             title={secondaryActionLabel}
             onPress={onSecondaryActionPress}
             variant="secondary"
+            size="md"
           />
         </View>
       ) : null}
@@ -67,22 +92,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: SPACING.xxl,
-    paddingHorizontal: SPACING.lg,
+    paddingHorizontal: SPACING.xl,
   },
-  iconCircle: {
-    width: 56,
-    height: 56,
+  iconHalo: {
+    width: 72,
+    height: 72,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,
+  },
+  iconCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     marginBottom: SPACING.xs,
   },
   description: {
     maxWidth: 300,
+    lineHeight: 21,
   },
   actionWrapper: {
     marginTop: SPACING.lg,

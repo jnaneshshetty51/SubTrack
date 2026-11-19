@@ -1,7 +1,14 @@
 import { Settings } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../constants';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { LAYOUT, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { getLocalTimeGreeting } from '../utils/dates';
 import { AppText } from './AppText';
 import { SubTrackLogo } from './SubTrackLogo';
@@ -15,26 +22,27 @@ export interface DashboardHeaderProps {
 
 export function DashboardHeader({
   greeting,
-  title = 'My subscriptions',
+  title = 'Overview',
   onPressSettings,
   style,
 }: DashboardHeaderProps): React.JSX.Element {
+  const { colors, shadows } = useTheme();
   const resolvedGreeting = greeting ?? getLocalTimeGreeting();
 
   return (
     <View style={[styles.container, style]} accessibilityRole="header">
       <View style={styles.leftRow}>
-        <SubTrackLogo variant="mark" size={40} style={styles.logoMark} />
+        <SubTrackLogo variant="mark" size={42} style={styles.logoMark} />
         <View style={styles.titleBlock}>
           <AppText
-            variant="bodySmall"
+            variant="caption"
             weight="medium"
-            color={COLORS.textSecondary}
+            color={colors.textSecondary}
             style={styles.greeting}
           >
             {resolvedGreeting}
           </AppText>
-          <AppText variant="heading" weight="bold" color={COLORS.textPrimary}>
+          <AppText variant="heading" weight="bold" color={colors.textPrimary}>
             {title}
           </AppText>
         </View>
@@ -47,10 +55,14 @@ export function DashboardHeader({
         accessibilityHint="Navigates to the Settings tab"
         style={({ pressed }) => [
           styles.settingsButton,
-          pressed && styles.settingsButtonPressed,
+          shadows.sm,
+          {
+            backgroundColor: pressed ? colors.lightPurple : colors.card,
+            borderColor: colors.borderSubtle,
+          },
         ]}
       >
-        <Settings size={20} color={COLORS.textPrimary} />
+        <Settings size={20} color={colors.textPrimary} strokeWidth={1.9} />
       </Pressable>
     </View>
   );
@@ -61,7 +73,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
   leftRow: {
     flexDirection: 'row',
@@ -76,20 +88,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   greeting: {
-    marginBottom: 2,
+    marginBottom: 1,
   },
   settingsButton: {
     width: LAYOUT.minTouchTarget,
     height: LAYOUT.minTouchTarget,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  settingsButtonPressed: {
-    opacity: 0.78,
-    backgroundColor: COLORS.lightPurple,
   },
 });

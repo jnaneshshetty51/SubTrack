@@ -2,7 +2,8 @@ import { FileText, Link2 } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { MAX_CANCELLATION_NOTES_LENGTH } from '../constants/app';
-import { COLORS, SPACING } from '../constants/theme';
+import { SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { AppInput } from './AppInput';
 
 export interface CancellationNotesInputProps {
@@ -22,6 +23,7 @@ export function CancellationNotesInput({
   notesErrorText,
   urlErrorText,
 }: CancellationNotesInputProps): React.JSX.Element {
+  const { colors } = useTheme();
   const charCount = Array.from(notes.trim()).length;
 
   return (
@@ -36,7 +38,7 @@ export function CancellationNotesInput({
         multiline
         numberOfLines={4}
         maxLength={MAX_CANCELLATION_NOTES_LENGTH + 50}
-        leftAdornment={<FileText size={18} color={COLORS.textSecondary} />}
+        leftAdornment={<FileText size={18} color={colors.textTertiary} />}
         containerStyle={styles.notesField}
         accessibilityLabel="Cancellation notes"
         accessibilityHint="Optional instructions or notes about cancelling this subscription"
@@ -52,7 +54,7 @@ export function CancellationNotesInput({
         keyboardType="url"
         autoCapitalize="none"
         autoCorrect={false}
-        leftAdornment={<Link2 size={18} color={COLORS.textSecondary} />}
+        leftAdornment={<Link2 size={18} color={colors.textTertiary} />}
         accessibilityLabel="Cancellation URL"
       />
     </View>

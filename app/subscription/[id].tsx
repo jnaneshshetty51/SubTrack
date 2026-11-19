@@ -45,9 +45,10 @@ import {
   renderSubscriptionCategoryIcon,
   ScreenContainer,
   SectionHeader,
+  useToast,
 } from '../../src/components';
-import { COLORS, LAYOUT, RADIUS, SPACING } from '../../src/constants';
-import { useSubscriptions } from '../../src/hooks';
+import { LAYOUT, RADIUS, SPACING } from '../../src/constants';
+import { useSubscriptions, useTheme } from '../../src/hooks';
 import {
   calculateMonthlyEquivalent,
   calculateYearlyEquivalent,
@@ -71,6 +72,8 @@ import {
 
 export default function SubscriptionDetailsScreen(): React.JSX.Element {
   const router = useRouter();
+  const { colors } = useTheme();
+  const { showToast } = useToast();
   const params = useLocalSearchParams<{ id?: string }>();
   const subscriptionId = typeof params.id === 'string' ? params.id.trim() : '';
 
@@ -81,6 +84,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
     resume,
     archive,
     restore,
+    markPaid,
     remove,
   } = useSubscriptions();
 
@@ -165,6 +169,25 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
     []
   );
 
+  const handleMarkPaid = useCallback(() => {
+    if (!subscription) {
+      return;
+    }
+    setOverflowMenuVisible(false);
+    void runGuardedAction(async () => {
+      const updated = await markPaid(subscription.id);
+      setSubscription(updated);
+      const nextFormatted = formatRenewalDate(updated.next_renewal_date);
+      setStatusFeedback(
+        `Marked paid. Next renewal advanced to ${nextFormatted}.`
+      );
+      showToast({
+        message: `Marked paid · Next: ${nextFormatted}`,
+        type: 'success',
+      });
+    });
+  }, [subscription, markPaid, runGuardedAction, showToast]);
+
   const handlePause = useCallback(() => {
     if (!subscription) {
       return;
@@ -176,8 +199,9 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       setStatusFeedback(
         `Subscription paused. ${PAUSE_SUBSCRIPTION_EXPLANATION}`
       );
+      showToast({ message: 'Subscription paused', type: 'info' });
     });
-  }, [subscription, pause, runGuardedAction]);
+  }, [subscription, pause, runGuardedAction, showToast]);
 
   const executeResumeToActive = useCallback(
     (sub: Subscription) => {
@@ -187,9 +211,10 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
         setStatusFeedback(
           'Subscription resumed and included in active spending totals.'
         );
+        showToast({ message: 'Subscription resumed', type: 'success' });
       });
     },
-    [resume, runGuardedAction]
+    [resume, runGuardedAction, showToast]
   );
 
   const handleResume = useCallback(() => {
@@ -228,8 +253,9 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       setStatusFeedback(
         'Subscription archived and excluded from active spending totals.'
       );
+      showToast({ message: 'Subscription archived', type: 'info' });
     });
-  }, [subscription, archive, runGuardedAction]);
+  }, [subscription, archive, runGuardedAction, showToast]);
 
   const handleRestore = useCallback(() => {
     if (!subscription) {
@@ -275,6 +301,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
             void runGuardedAction(async () => {
               const deleted = await remove(subscription.id);
               if (deleted) {
+                showToast({ message: 'Subscription deleted', type: 'info' });
                 handleBack();
               } else {
                 setActionError('Subscription could not be deleted.');
@@ -284,7 +311,14 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
         },
       ]
     );
-  }, [subscription, actionInProgress, remove, runGuardedAction, handleBack]);
+  }, [
+    subscription,
+    actionInProgress,
+    remove,
+    runGuardedAction,
+    handleBack,
+    showToast,
+  ]);
 
   const handleOpenCancellationUrl = useCallback(async () => {
     if (!subscription?.cancellation_url) {
@@ -322,10 +356,10 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       <ScreenContainer scrollable={false}>
         <Stack.Screen options={{ title: 'Subscription details' }} />
         <View style={styles.centeredBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color={colors.primary} />
           <AppText
             variant="bodySmall"
-            color={COLORS.textSecondary}
+            color={colors.textSecondary}
             style={styles.loadingText}
           >
             Loading subscription details...
@@ -341,7 +375,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
         <Stack.Screen options={{ title: 'Subscription details' }} />
         <View style={styles.centeredBox}>
           <EmptyState
-            icon={<AlertTriangle size={28} color={COLORS.danger} />}
+            icon={<AlertTriangle size={28} color={colors.danger} />}
             title="Could not load subscription"
             description={loadError}
             actionLabel="Retry"
@@ -362,7 +396,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
         <Stack.Screen options={{ title: 'Subscription details' }} />
         <View style={styles.centeredBox}>
           <EmptyState
-            icon={<AlertTriangle size={28} color={COLORS.danger} />}
+            icon={<AlertTriangle size={28} color={colors.danger} />}
             title="Subscription not found"
             description="This subscription could not be found in local storage. It may have been deleted."
             actionLabel="Go back"
@@ -395,23 +429,23 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
 
   const statusBadge = isActive
     ? {
-        bg: COLORS.successLight,
-        text: COLORS.success,
+        bg: colors.successLight,
+        text: colors.success,
         label: 'Active',
-        icon: <CheckCircle2 size={14} color={COLORS.success} />,
+        icon: <CheckCircle2 size={14} color={colors.success} />,
       }
     : isPaused
     ? {
-        bg: COLORS.surface,
-        text: COLORS.textSecondary,
+        bg: colors.surface,
+        text: colors.textSecondary,
         label: 'Paused',
-        icon: <PauseCircle size={14} color={COLORS.textSecondary} />,
+        icon: <PauseCircle size={14} color={colors.textSecondary} />,
       }
     : {
-        bg: COLORS.surface,
-        text: COLORS.textSecondary,
+        bg: colors.surface,
+        text: colors.textTertiary,
         label: 'Archived',
-        icon: <Archive size={14} color={COLORS.textSecondary} />,
+        icon: <Archive size={14} color={colors.textTertiary} />,
       };
 
   const daysRemainingDisplay = isActive
@@ -432,7 +466,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
               accessibilityLabel="Back"
               style={styles.headerIconBtn}
             >
-              <ArrowLeft size={20} color={COLORS.textPrimary} />
+              <ArrowLeft size={20} color={colors.textPrimary} />
             </Pressable>
           ),
           headerRight: () => (
@@ -444,7 +478,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
                 accessibilityLabel="Edit subscription"
                 style={styles.headerIconBtn}
               >
-                <Edit3 size={19} color={COLORS.primary} />
+                <Edit3 size={19} color={colors.primary} />
               </Pressable>
               <Pressable
                 onPress={() => setOverflowMenuVisible(true)}
@@ -453,7 +487,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
                 accessibilityLabel="More subscription actions"
                 style={styles.headerIconBtn}
               >
-                <MoreVertical size={20} color={COLORS.textPrimary} />
+                <MoreVertical size={20} color={colors.textPrimary} />
               </Pressable>
             </View>
           ),
@@ -464,10 +498,10 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       {statusFeedback ? (
         <AppCard variant="tinted" style={styles.feedbackBanner}>
           <View style={styles.feedbackRow}>
-            <Info size={18} color={COLORS.primary} />
+            <Info size={18} color={colors.primary} />
             <AppText
               variant="caption"
-              color={COLORS.textPrimary}
+              color={colors.textPrimary}
               style={styles.feedbackText}
             >
               {statusFeedback}
@@ -477,11 +511,20 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       ) : null}
 
       {actionError ? (
-        <View style={styles.errorBanner} accessibilityRole="alert">
-          <AlertCircle size={18} color={COLORS.danger} />
+        <View
+          style={[
+            styles.errorBanner,
+            {
+              backgroundColor: colors.dangerLight,
+              borderColor: colors.danger,
+            },
+          ]}
+          accessibilityRole="alert"
+        >
+          <AlertCircle size={18} color={colors.danger} />
           <AppText
             variant="caption"
-            color={COLORS.danger}
+            color={colors.danger}
             style={styles.feedbackText}
           >
             {actionError}
@@ -490,11 +533,20 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       ) : null}
 
       {/* Main Summary Card */}
-      <AppCard variant="surface" style={styles.heroCard}>
-        <View style={styles.categoryIconLarge}>
+      <AppCard variant="elevated" style={styles.heroCard}>
+        <View
+          style={[
+            styles.categoryIconLarge,
+            {
+              backgroundColor: isArchived
+                ? colors.surface
+                : colors.lightPurple,
+            },
+          ]}
+        >
           {renderSubscriptionCategoryIcon(
             subscription.category,
-            isArchived ? COLORS.textSecondary : COLORS.primary,
+            isArchived ? colors.textTertiary : colors.primary,
             28
           )}
         </View>
@@ -505,7 +557,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
 
         <AppText
           variant="bodySmall"
-          color={COLORS.textSecondary}
+          color={colors.textSecondary}
           align="center"
           style={styles.categorySubtitle}
         >
@@ -513,12 +565,24 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
         </AppText>
 
         <View style={styles.amountRow}>
-          <AppText variant="display" weight="bold" color={COLORS.primary}>
-            {formatSubscriptionOriginalAmount(amountMinor, subscription.currency)}
+          <AppText
+            variant="display"
+            weight="bold"
+            color={colors.primary}
+            numeric
+          >
+            {formatSubscriptionOriginalAmount(
+              amountMinor,
+              subscription.currency
+            )}
           </AppText>
         </View>
 
-        <AppText variant="bodySmall" weight="medium" color={COLORS.textSecondary}>
+        <AppText
+          variant="bodySmall"
+          weight="medium"
+          color={colors.textSecondary}
+        >
           {formatBillingFrequency(billingInterval, billingUnit)}
         </AppText>
 
@@ -545,25 +609,30 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
         title="Billing details"
         subtitle="Monthly and annual figures are estimated normalized spending"
       />
-      <AppCard variant="outlined" style={styles.detailsCard}>
+      <AppCard variant="elevated" style={styles.detailsCard}>
         <View style={styles.detailRow}>
           <View style={styles.detailLabelGroup}>
-            <Repeat size={16} color={COLORS.primary} />
-            <AppText variant="bodySmall" color={COLORS.textSecondary}>
+            <Repeat size={16} color={colors.primary} />
+            <AppText variant="bodySmall" color={colors.textSecondary}>
               Original billing amount
             </AppText>
           </View>
-          <AppText variant="bodySmall" weight="semibold">
-            {formatSubscriptionOriginalAmount(amountMinor, subscription.currency)}
+          <AppText variant="bodySmall" weight="semibold" numeric>
+            {formatSubscriptionOriginalAmount(
+              amountMinor,
+              subscription.currency
+            )}
           </AppText>
         </View>
 
-        <View style={styles.divider} />
+        <View
+          style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+        />
 
         <View style={styles.detailRow}>
           <View style={styles.detailLabelGroup}>
-            <Repeat size={16} color={COLORS.primary} />
-            <AppText variant="bodySmall" color={COLORS.textSecondary}>
+            <Repeat size={16} color={colors.primary} />
+            <AppText variant="bodySmall" color={colors.textSecondary}>
               Billing interval
             </AppText>
           </View>
@@ -572,69 +641,77 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
           </AppText>
         </View>
 
-        <View style={styles.divider} />
+        <View
+          style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+        />
 
         <View style={styles.detailRow}>
           <View style={styles.detailLabelGroup}>
-            <FolderKanban size={16} color={COLORS.primary} />
+            <FolderKanban size={16} color={colors.primary} />
             <View>
-              <AppText variant="bodySmall" color={COLORS.textSecondary}>
+              <AppText variant="bodySmall" color={colors.textSecondary}>
                 Monthly equivalent
               </AppText>
-              <AppText variant="caption" color={COLORS.textSecondary}>
+              <AppText variant="caption" color={colors.textTertiary}>
                 Estimated normalized spending
               </AppText>
             </View>
           </View>
-          <AppText variant="bodySmall" weight="semibold">
+          <AppText variant="bodySmall" weight="semibold" numeric>
             {formatInrFromMinorUnits(monthlyEquivalentMinor)} / mo
           </AppText>
         </View>
 
-        <View style={styles.divider} />
+        <View
+          style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+        />
 
         <View style={styles.detailRow}>
           <View style={styles.detailLabelGroup}>
-            <FolderKanban size={16} color={COLORS.primary} />
+            <FolderKanban size={16} color={colors.primary} />
             <View>
-              <AppText variant="bodySmall" color={COLORS.textSecondary}>
+              <AppText variant="bodySmall" color={colors.textSecondary}>
                 Annual equivalent
               </AppText>
-              <AppText variant="caption" color={COLORS.textSecondary}>
+              <AppText variant="caption" color={colors.textTertiary}>
                 Estimated normalized spending
               </AppText>
             </View>
           </View>
-          <AppText variant="bodySmall" weight="semibold">
+          <AppText variant="bodySmall" weight="semibold" numeric>
             {formatInrFromMinorUnits(yearlyEquivalentMinor)} / yr
           </AppText>
         </View>
 
-        <View style={styles.divider} />
+        <View
+          style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+        />
 
         <View style={styles.detailRow}>
           <View style={styles.detailLabelGroup}>
-            <Calendar size={16} color={COLORS.primary} />
-            <AppText variant="bodySmall" color={COLORS.textSecondary}>
+            <Calendar size={16} color={colors.primary} />
+            <AppText variant="bodySmall" color={colors.textSecondary}>
               Next renewal date
             </AppText>
           </View>
-          <AppText variant="bodySmall" weight="semibold">
+          <AppText variant="bodySmall" weight="semibold" numeric>
             {formatRenewalDate(renewalDateStr)}
           </AppText>
         </View>
 
-        <View style={styles.divider} />
+        <View
+          style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+        />
 
         <View style={styles.detailRow}>
           <View style={styles.detailLabelGroup}>
-            <Clock size={16} color={COLORS.primary} />
+            <Clock size={16} color={colors.primary} />
             <View>
-              <AppText variant="bodySmall" color={COLORS.textSecondary}>
+              <AppText variant="bodySmall" color={colors.textSecondary}>
                 Days until renewal
               </AppText>
               {renewalEval.overdueExplanation ? (
-                <AppText variant="caption" color={COLORS.danger}>
+                <AppText variant="caption" color={colors.danger}>
                   {renewalEval.overdueExplanation}
                 </AppText>
               ) : null}
@@ -645,8 +722,8 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
             weight="semibold"
             color={
               isActive && renewalEval.isOverdue
-                ? COLORS.danger
-                : COLORS.textPrimary
+                ? colors.danger
+                : colors.textPrimary
             }
           >
             {daysRemainingDisplay}
@@ -655,32 +732,44 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
 
         {renewalEval.projectedRenewalNote ? (
           <>
-            <View style={styles.divider} />
+            <View
+              style={[
+                styles.divider,
+                { backgroundColor: colors.borderSubtle },
+              ]}
+            />
             <View style={styles.detailRow}>
               <View style={styles.detailLabelGroup}>
-                <Calendar size={16} color={COLORS.primary} />
+                <Calendar size={16} color={colors.primary} />
                 <View>
-                  <AppText variant="bodySmall" color={COLORS.textSecondary}>
+                  <AppText variant="bodySmall" color={colors.textSecondary}>
                     Next projected renewal
                   </AppText>
-                  <AppText variant="caption" color={COLORS.textSecondary}>
+                  <AppText variant="caption" color={colors.textTertiary}>
                     Projected from recurrence schedule (not marked paid)
                   </AppText>
                 </View>
               </View>
-              <AppText variant="bodySmall" weight="semibold" color={COLORS.primary}>
+              <AppText
+                variant="bodySmall"
+                weight="semibold"
+                color={colors.primary}
+                numeric
+              >
                 {renewalEval.formattedProjectedDate}
               </AppText>
             </View>
           </>
         ) : null}
 
-        <View style={styles.divider} />
+        <View
+          style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+        />
 
         <View style={styles.detailRow}>
           <View style={styles.detailLabelGroup}>
-            <Bell size={16} color={COLORS.primary} />
-            <AppText variant="bodySmall" color={COLORS.textSecondary}>
+            <Bell size={16} color={colors.primary} />
+            <AppText variant="bodySmall" color={colors.textSecondary}>
               Reminder preference
             </AppText>
           </View>
@@ -698,15 +787,15 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
         title="Cancellation information"
         subtitle="SubTrack tracks your plans locally and does not cancel accounts on your behalf"
       />
-      <AppCard variant="outlined" style={styles.notesCard}>
+      <AppCard variant="elevated" style={styles.notesCard}>
         <View style={styles.notesRow}>
-          <FileText size={16} color={COLORS.textSecondary} />
+          <FileText size={16} color={colors.textTertiary} />
           <AppText
             variant="bodySmall"
             color={
               subscription.cancellation_notes
-                ? COLORS.textPrimary
-                : COLORS.textSecondary
+                ? colors.textPrimary
+                : colors.textSecondary
             }
             style={styles.notesText}
           >
@@ -716,13 +805,18 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
 
         {subscription.cancellation_url ? (
           <>
-            <View style={styles.divider} />
+            <View
+              style={[
+                styles.divider,
+                { backgroundColor: colors.borderSubtle },
+              ]}
+            />
             <View style={styles.urlBlock}>
               <View style={styles.notesRow}>
-                <Link2 size={16} color={COLORS.primary} />
+                <Link2 size={16} color={colors.primary} />
                 <AppText
                   variant="caption"
-                  color={COLORS.textSecondary}
+                  color={colors.textSecondary}
                   numberOfLines={2}
                   style={styles.notesText}
                 >
@@ -738,7 +832,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
                 variant="secondary"
                 size="md"
                 fullWidth
-                leftIcon={<ExternalLink size={16} color={COLORS.primary} />}
+                leftIcon={<ExternalLink size={16} color={colors.primary} />}
                 style={styles.openUrlBtn}
                 accessibilityLabel="Open cancellation page in browser"
               />
@@ -750,14 +844,32 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       {/* Status-Appropriate Actions */}
       <SectionHeader title="Actions" />
       <View style={styles.actionsBlock}>
+        {isActive ? (
+          <AppButton
+            title="Mark paid & advance cycle"
+            onPress={handleMarkPaid}
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={actionInProgress}
+            leftIcon={<CheckCircle2 size={18} color={colors.white} />}
+            style={styles.actionBtnSpacing}
+          />
+        ) : null}
+
         <AppButton
           title="Edit Subscription"
           onPress={handleEdit}
-          variant="primary"
-          size="lg"
+          variant={isActive ? 'secondary' : 'primary'}
+          size={isActive ? 'md' : 'lg'}
           fullWidth
           disabled={actionInProgress}
-          leftIcon={<Edit3 size={18} color={COLORS.white} />}
+          leftIcon={
+            <Edit3
+              size={18}
+              color={isActive ? colors.primary : colors.white}
+            />
+          }
           style={styles.actionBtnSpacing}
         />
 
@@ -769,7 +881,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
             size="md"
             fullWidth
             disabled={actionInProgress}
-            leftIcon={<PauseCircle size={18} color={COLORS.primary} />}
+            leftIcon={<PauseCircle size={18} color={colors.primary} />}
             style={styles.actionBtnSpacing}
           />
         ) : null}
@@ -782,7 +894,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
             size="md"
             fullWidth
             disabled={actionInProgress}
-            leftIcon={<PlayCircle size={18} color={COLORS.primary} />}
+            leftIcon={<PlayCircle size={18} color={colors.primary} />}
             style={styles.actionBtnSpacing}
           />
         ) : null}
@@ -795,7 +907,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
             size="md"
             fullWidth
             disabled={actionInProgress}
-            leftIcon={<Archive size={18} color={COLORS.textPrimary} />}
+            leftIcon={<Archive size={18} color={colors.textPrimary} />}
             style={styles.actionBtnSpacing}
           />
         ) : null}
@@ -808,7 +920,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
             size="md"
             fullWidth
             disabled={actionInProgress}
-            leftIcon={<ArchiveRestore size={18} color={COLORS.primary} />}
+            leftIcon={<ArchiveRestore size={18} color={colors.primary} />}
             style={styles.actionBtnSpacing}
           />
         ) : null}
@@ -820,15 +932,19 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
           accessibilityLabel="Delete Subscription"
           style={({ pressed }) => [
             styles.deleteButton,
+            {
+              backgroundColor: colors.dangerLight,
+              borderColor: colors.danger,
+            },
             pressed && styles.deleteButtonPressed,
             actionInProgress && styles.disabledBtn,
           ]}
         >
-          <Trash2 size={18} color={COLORS.danger} />
+          <Trash2 size={18} color={colors.danger} />
           <AppText
             variant="bodySmall"
             weight="semibold"
-            color={COLORS.danger}
+            color={colors.danger}
             style={styles.deleteButtonText}
           >
             Delete Subscription
@@ -840,14 +956,26 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       <Modal
         visible={overflowMenuVisible}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setOverflowMenuVisible(false)}
       >
         <Pressable
-          style={styles.modalBackdrop}
+          style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}
           onPress={() => setOverflowMenuVisible(false)}
         >
-          <Pressable style={styles.sheetContainer} onPress={() => undefined}>
+          <Pressable
+            style={[
+              styles.sheetContainer,
+              { backgroundColor: colors.surfaceElevated },
+            ]}
+            onPress={() => undefined}
+          >
+            <View
+              style={[
+                styles.sheetHandle,
+                { backgroundColor: colors.border },
+              ]}
+            />
             <View style={styles.sheetHeader}>
               <AppText variant="subtitle" weight="bold" numberOfLines={1}>
                 {subscription.name}
@@ -858,7 +986,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
                 accessibilityLabel="Close menu"
                 style={styles.headerIconBtn}
               >
-                <X size={18} color={COLORS.textPrimary} />
+                <X size={18} color={colors.textPrimary} />
               </Pressable>
             </View>
 
@@ -867,7 +995,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
               accessibilityRole="button"
               style={styles.sheetActionRow}
             >
-              <Edit3 size={18} color={COLORS.textPrimary} />
+              <Edit3 size={18} color={colors.textPrimary} />
               <AppText variant="body" style={styles.sheetActionText}>
                 Edit Subscription
               </AppText>
@@ -879,7 +1007,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
                 accessibilityRole="button"
                 style={styles.sheetActionRow}
               >
-                <PauseCircle size={18} color={COLORS.textPrimary} />
+                <PauseCircle size={18} color={colors.textPrimary} />
                 <AppText variant="body" style={styles.sheetActionText}>
                   Pause Subscription
                 </AppText>
@@ -892,7 +1020,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
                 accessibilityRole="button"
                 style={styles.sheetActionRow}
               >
-                <PlayCircle size={18} color={COLORS.textPrimary} />
+                <PlayCircle size={18} color={colors.textPrimary} />
                 <AppText variant="body" style={styles.sheetActionText}>
                   Resume Subscription
                 </AppText>
@@ -905,7 +1033,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
                 accessibilityRole="button"
                 style={styles.sheetActionRow}
               >
-                <Archive size={18} color={COLORS.textPrimary} />
+                <Archive size={18} color={colors.textPrimary} />
                 <AppText variant="body" style={styles.sheetActionText}>
                   Archive Subscription
                 </AppText>
@@ -918,7 +1046,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
                 accessibilityRole="button"
                 style={styles.sheetActionRow}
               >
-                <ArchiveRestore size={18} color={COLORS.textPrimary} />
+                <ArchiveRestore size={18} color={colors.textPrimary} />
                 <AppText variant="body" style={styles.sheetActionText}>
                   Restore Subscription
                 </AppText>
@@ -930,11 +1058,11 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
               accessibilityRole="button"
               style={styles.sheetActionRow}
             >
-              <Trash2 size={18} color={COLORS.danger} />
+              <Trash2 size={18} color={colors.danger} />
               <AppText
                 variant="body"
                 weight="semibold"
-                color={COLORS.danger}
+                color={colors.danger}
                 style={styles.sheetActionText}
               >
                 Delete Subscription
@@ -973,9 +1101,7 @@ const styles = StyleSheet.create({
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.dangerLight,
     borderWidth: 1,
-    borderColor: COLORS.danger,
     borderRadius: RADIUS.md,
     padding: SPACING.sm,
     marginBottom: SPACING.md,
@@ -997,7 +1123,6 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.lightPurple,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.sm,
@@ -1014,11 +1139,9 @@ const styles = StyleSheet.create({
   heroStatusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.sm + 2,
     paddingVertical: 6,
     borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     marginTop: SPACING.md,
   },
   heroStatusText: {
@@ -1031,7 +1154,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: SPACING.xs,
+    paddingVertical: SPACING.xs + 2,
   },
   detailLabelGroup: {
     flexDirection: 'row',
@@ -1042,7 +1165,6 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: COLORS.border,
     marginVertical: SPACING.xs,
   },
   notesCard: {
@@ -1071,9 +1193,7 @@ const styles = StyleSheet.create({
   deleteButton: {
     minHeight: LAYOUT.minTouchTarget,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.dangerLight,
     borderWidth: 1,
-    borderColor: COLORS.danger,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1091,16 +1211,21 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(23, 23, 28, 0.45)',
     justifyContent: 'flex-end',
   },
   sheetContainer: {
-    backgroundColor: COLORS.background,
     borderTopLeftRadius: RADIUS.xl,
     borderTopRightRadius: RADIUS.xl,
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
+    paddingTop: SPACING.sm,
     paddingBottom: SPACING.xxl,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: RADIUS.full,
+    alignSelf: 'center',
+    marginBottom: SPACING.sm,
   },
   sheetHeader: {
     flexDirection: 'row',

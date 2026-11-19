@@ -15,12 +15,15 @@ import {
   AppText,
   EmptyState,
   ScreenContainer,
+  ToastProvider,
 } from '../src/components';
-import { COLORS, SPACING, TYPOGRAPHY } from '../src/constants';
+import { SPACING, TYPOGRAPHY } from '../src/constants';
 import {
   PreviewModeProvider,
   SubscriptionsProvider,
+  ThemeProvider,
   useSubscriptions,
+  useTheme,
 } from '../src/hooks';
 import {
   reconcileScheduledNotifications,
@@ -32,7 +35,6 @@ function NotificationLifecycleCoordinator(): null {
   const { initialized } = useSubscriptions();
   const lastHandledNotificationIdRef = useRef<string | null>(null);
 
-  // Replenish and reconcile scheduled reminders when the app returns to foreground
   useEffect(() => {
     if (!initialized) {
       return;
@@ -52,7 +54,6 @@ function NotificationLifecycleCoordinator(): null {
     };
   }, [initialized]);
 
-  // Handle notification tap navigation (both cold start and foreground/background taps)
   useEffect(() => {
     if (!initialized) {
       return;
@@ -61,14 +62,19 @@ function NotificationLifecycleCoordinator(): null {
     let isMounted = true;
     let removeListener: (() => void) | null = null;
 
-    async function handleNotificationResponse(response: {
-      notification?: {
-        request?: {
-          identifier?: string;
-          content?: { data?: Record<string, unknown> };
-        };
-      };
-    } | null | undefined) {
+    async function handleNotificationResponse(
+      response:
+        | {
+            notification?: {
+              request?: {
+                identifier?: string;
+                content?: { data?: Record<string, unknown> };
+              };
+            };
+          }
+        | null
+        | undefined
+    ) {
       const request = response?.notification?.request;
       if (!request) {
         return;
@@ -94,7 +100,9 @@ function NotificationLifecycleCoordinator(): null {
       try {
         const Notifications = await import('expo-notifications');
 
-        if (typeof Notifications.getLastNotificationResponseAsync === 'function') {
+        if (
+          typeof Notifications.getLastNotificationResponseAsync === 'function'
+        ) {
           const initialResponse =
             await Notifications.getLastNotificationResponseAsync();
           if (initialResponse && isMounted) {
@@ -128,16 +136,26 @@ function NotificationLifecycleCoordinator(): null {
   return null;
 }
 
-function DatabaseGate({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const { loading, initialized, error, refreshSubscriptions } = useSubscriptions();
+function DatabaseGate({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const { loading, initialized, error, refreshSubscriptions } =
+    useSubscriptions();
 
   if (!initialized && loading) {
     return (
       <ScreenContainer scrollable={false}>
         <View style={styles.centeredState}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <AppText variant="bodySmall" color={COLORS.textSecondary} style={styles.loadingText}>
-            Initializing local SQLite database...
+          <ActivityIndicator size="large" color={colors.primary} />
+          <AppText
+            variant="bodySmall"
+            color={colors.textSecondary}
+            style={styles.loadingText}
+          >
+            Preparing your subscriptions...
           </AppText>
         </View>
       </ScreenContainer>
@@ -149,7 +167,7 @@ function DatabaseGate({ children }: { children: React.ReactNode }): React.JSX.El
       <ScreenContainer scrollable={false}>
         <View style={styles.centeredState}>
           <EmptyState
-            icon={<AlertTriangle size={26} color={COLORS.danger} />}
+            icon={<AlertTriangle size={26} color={colors.danger} />}
             title="Database initialization failed"
             description={error}
             actionLabel="Retry initialization"
@@ -165,62 +183,78 @@ function DatabaseGate({ children }: { children: React.ReactNode }): React.JSX.El
   return <>{children}</>;
 }
 
+function ThemedNavigationShell(): React.JSX.Element {
+  const { colors, isDark } = useTheme();
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <DatabaseGate>
+        <NotificationLifecycleCoordinator />
+        <Stack
+          screenOptions={{
+            headerStyle: {
+              backgroundColor: colors.background,
+            },
+            headerTintColor: colors.textPrimary,
+            headerTitleStyle: {
+              fontFamily: TYPOGRAPHY.fontFamily,
+              fontWeight: TYPOGRAPHY.weights.semibold,
+              fontSize: TYPOGRAPHY.sizes.subtitle,
+            },
+            headerShadowVisible: false,
+            contentStyle: {
+              backgroundColor: colors.background,
+            },
+            animation: 'slide_from_right',
+          }}
+        >
+          <Stack.Screen
+            name="(tabs)"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="subscription/add"
+            options={{
+              title: 'Add subscription',
+              presentation: 'modal',
+              animation: 'slide_from_bottom',
+            }}
+          />
+          <Stack.Screen
+            name="subscription/[id]"
+            options={{
+              title: 'Subscription details',
+            }}
+          />
+          <Stack.Screen
+            name="subscription/edit/[id]"
+            options={{
+              title: 'Edit subscription',
+            }}
+          />
+        </Stack>
+      </DatabaseGate>
+    </>
+  );
+}
+
 export default function RootLayout(): React.JSX.Element {
   return (
     <SafeAreaProvider>
-      <AppErrorBoundary>
-        <SubscriptionsProvider>
-          <PreviewModeProvider>
-            <StatusBar style="dark" />
-            <DatabaseGate>
-              <NotificationLifecycleCoordinator />
-              <Stack
-                screenOptions={{
-                  headerStyle: {
-                    backgroundColor: COLORS.background,
-                  },
-                  headerTintColor: COLORS.textPrimary,
-                  headerTitleStyle: {
-                    fontFamily: TYPOGRAPHY.fontFamily,
-                    fontWeight: TYPOGRAPHY.weights.semibold,
-                    fontSize: TYPOGRAPHY.sizes.subtitle,
-                  },
-                  headerShadowVisible: false,
-                  contentStyle: {
-                    backgroundColor: COLORS.background,
-                  },
-                }}
-              >
-                <Stack.Screen
-                  name="(tabs)"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-                <Stack.Screen
-                  name="subscription/add"
-                  options={{
-                    title: 'Add subscription',
-                    presentation: 'modal',
-                  }}
-                />
-                <Stack.Screen
-                  name="subscription/[id]"
-                  options={{
-                    title: 'Subscription details',
-                  }}
-                />
-                <Stack.Screen
-                  name="subscription/edit/[id]"
-                  options={{
-                    title: 'Edit subscription',
-                  }}
-                />
-              </Stack>
-            </DatabaseGate>
-          </PreviewModeProvider>
-        </SubscriptionsProvider>
-      </AppErrorBoundary>
+      <ThemeProvider>
+        <AppErrorBoundary>
+          <SubscriptionsProvider>
+            <PreviewModeProvider>
+              <ToastProvider>
+                <ThemedNavigationShell />
+              </ToastProvider>
+            </PreviewModeProvider>
+          </SubscriptionsProvider>
+        </AppErrorBoundary>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

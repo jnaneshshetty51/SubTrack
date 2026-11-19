@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AlertTriangle, Plus } from 'lucide-react-native';
-import React, { useCallback, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import {
   AppButton,
   DashboardHeader,
@@ -12,12 +12,13 @@ import {
   SpendingSummaryCard,
   UpcomingRenewalsList,
 } from '../../src/components';
-import { COLORS, SPACING } from '../../src/constants';
-import { useSubscriptions } from '../../src/hooks';
+import { SPACING } from '../../src/constants';
+import { useSubscriptions, useTheme } from '../../src/hooks';
 import { Subscription } from '../../src/types';
 
 export default function HomeScreen(): React.JSX.Element {
   const router = useRouter();
+  const { colors, monthlyBudgetMinor } = useTheme();
   const {
     subscriptions,
     overview,
@@ -27,6 +28,7 @@ export default function HomeScreen(): React.JSX.Element {
     refreshSubscriptions,
   } = useSubscriptions();
 
+  const [refreshing, setRefreshing] = useState<boolean>(false);
   const hasFocusedOnceRef = useRef<boolean>(false);
 
   useFocusEffect(
@@ -38,6 +40,15 @@ export default function HomeScreen(): React.JSX.Element {
       void refreshSubscriptions();
     }, [refreshSubscriptions])
   );
+
+  const handlePullRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refreshSubscriptions();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshSubscriptions]);
 
   const handleOpenSettings = useCallback(() => {
     router.push('/(tabs)/settings');
@@ -63,21 +74,28 @@ export default function HomeScreen(): React.JSX.Element {
   }, [refreshSubscriptions]);
 
   return (
-    <ScreenContainer scrollable>
-      {/* Header with Local Time Greeting, "My subscriptions", and Settings Button */}
+    <ScreenContainer
+      scrollable
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handlePullRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
+    >
       <DashboardHeader
         title="My subscriptions"
         onPressSettings={handleOpenSettings}
       />
 
-      {/* Loading State */}
       {loading && !initialized ? (
         <DashboardSkeleton />
       ) : error ? (
-        /* Error State — Never displays misleading zero totals */
         <View style={styles.errorBlock}>
           <EmptyState
-            icon={<AlertTriangle size={28} color={COLORS.danger} />}
+            icon={<AlertTriangle size={26} color={colors.danger} />}
             title="Could not load subscriptions"
             description={error}
             actionLabel="Retry"
@@ -85,7 +103,6 @@ export default function HomeScreen(): React.JSX.Element {
           />
         </View>
       ) : (
-        /* Loaded Dashboard Content from SQLite */
         <>
           <SpendingSummaryCard
             monthlyMinor={overview.monthlyEquivalentMinorRounded}
@@ -94,6 +111,7 @@ export default function HomeScreen(): React.JSX.Element {
             formattedYearlyTotal={overview.formattedYearlyTotal}
             activeCount={overview.activeSubscriptionCount}
             overdueCount={overview.overdueRenewalCount}
+            monthlyBudgetMinor={monthlyBudgetMinor}
             nextUpcomingRenewal={overview.nextUpcomingRenewal}
             next30DaysForecast={overview.next30DaysForecast}
             next90DaysForecast={overview.next90DaysForecast}
@@ -116,18 +134,19 @@ export default function HomeScreen(): React.JSX.Element {
         </>
       )}
 
-      {/* Prominent "+ Add subscription" Action — Works even when DB is empty */}
-      <View style={styles.addActionContainer}>
-        <AppButton
-          title="+ Add subscription"
-          onPress={handleOpenAddSubscription}
-          variant="primary"
-          size="lg"
-          fullWidth
-          leftIcon={<Plus size={20} color={COLORS.white} />}
-          accessibilityLabel="Add subscription"
-        />
-      </View>
+      {subscriptions.length > 0 ? (
+        <View style={styles.addActionContainer}>
+          <AppButton
+            title="Add subscription"
+            onPress={handleOpenAddSubscription}
+            variant="primary"
+            size="lg"
+            fullWidth
+            leftIcon={<Plus size={20} color={colors.white} />}
+            accessibilityLabel="Add subscription"
+          />
+        </View>
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -137,10 +156,10 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xl,
   },
   errorBlock: {
-    marginBottom: SPACING.xl,
+    marginBottom: SPACING.lg,
   },
   addActionContainer: {
     marginTop: SPACING.xs,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
 });

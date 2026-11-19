@@ -1,7 +1,8 @@
 import { IndianRupee } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { AppInput } from './AppInput';
 import { AppText } from './AppText';
 
@@ -18,6 +19,8 @@ export function AmountInput({
   onBlur,
   errorText,
 }: AmountInputProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.container}>
       <AppInput
@@ -30,11 +33,16 @@ export function AmountInput({
         helperText="Default currency: Indian Rupee (₹) — up to 2 decimal places"
         keyboardType="decimal-pad"
         returnKeyType="done"
-        leftAdornment={<IndianRupee size={18} color={COLORS.textSecondary} />}
+        leftAdornment={<IndianRupee size={18} color={colors.textTertiary} />}
         rightAdornment={
-          <View style={styles.currencyBadge}>
-            <AppText variant="caption" weight="semibold" color={COLORS.primary}>
-              INR (₹)
+          <View
+            style={[
+              styles.currencyBadge,
+              { backgroundColor: colors.lightPurple },
+            ]}
+          >
+            <AppText variant="caption" weight="semibold" color={colors.primary}>
+              INR · ₹
             </AppText>
           </View>
         }
@@ -50,9 +58,8 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   currencyBadge: {
-    backgroundColor: COLORS.lightPurple,
-    paddingHorizontal: SPACING.xs,
+    paddingHorizontal: SPACING.xs + 2,
     paddingVertical: 4,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.full,
   },
 });
