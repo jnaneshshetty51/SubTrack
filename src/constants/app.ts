@@ -9,7 +9,7 @@ import {
 } from '../types';
 
 export const APP_CONFIG = {
-  name: 'SubTrack',
+  name: 'SubTicker',
   version: '1.0.0',
   phase: 'Phase 9 — Production Readiness Audit, Testing & UI/UX Polish',
   defaultCurrency: 'INR' as CurrencyCode,
@@ -45,7 +45,7 @@ export const LEGAL_AND_SUPPORT_CONFIG: LegalAndSupportConfig = {
   releaseBlockerNotice:
     'Release Blocker: Configure production privacyPolicyUrl and supportEmail/supportUrl in src/constants/app.ts before Play Store / App Store submission.',
   offlinePrivacySummary:
-    'SubTrack is 100% offline-first. Your subscriptions, billing schedules, notes, and reminder preferences are stored exclusively in a local SQLite database on your device. SubTrack does not create user accounts, connect to external servers, or collect analytics or telemetry. Data only leaves your device when you explicitly export and share a CSV file.',
+    'SubTicker is 100% offline-first. Your subscriptions, billing schedules, notes, and reminder preferences are stored exclusively in a local SQLite database on your device. SubTicker does not create user accounts, connect to external servers, or collect analytics or telemetry. Data only leaves your device when you explicitly export and share a CSV file.',
   openSourceLicensesSummary: [
     {
       name: 'Expo SDK & React Native',

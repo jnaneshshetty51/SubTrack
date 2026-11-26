@@ -785,7 +785,7 @@ export default function SubscriptionDetailsScreen(): React.JSX.Element {
       {/* Cancellation Information Section */}
       <SectionHeader
         title="Cancellation information"
-        subtitle="SubTrack tracks your plans locally and does not cancel accounts on your behalf"
+        subtitle="SubTicker tracks your plans locally and does not cancel accounts on your behalf"
       />
       <AppCard variant="elevated" style={styles.notesCard}>
         <View style={styles.notesRow}>

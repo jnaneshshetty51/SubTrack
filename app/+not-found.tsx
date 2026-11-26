@@ -13,7 +13,7 @@ export default function NotFoundScreen(): React.JSX.Element {
       <EmptyState
         icon={<AlertCircle size={26} color={COLORS.primary} />}
         title="Screen not found"
-        description="The requested screen does not exist in SubTrack."
+        description="The requested screen does not exist in SubTicker."
         actionLabel="Return to Home"
         onActionPress={() => router.replace('/(tabs)')}
       />

@@ -769,7 +769,7 @@ export default function SettingsScreen(): React.JSX.Element {
                 Import from CSV backup
               </AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Restore subscriptions from a SubTrack CSV export offline
+                Restore subscriptions from a SubTicker CSV export offline
               </AppText>
             </View>
           </View>
@@ -1019,7 +1019,7 @@ export default function SettingsScreen(): React.JSX.Element {
           </AppText>
           <AppText variant="caption" color={colors.textSecondary}>
             No external support email or URL has been configured for this build
-            yet. Before submitting SubTrack to Google Play Store or Apple App
+            yet. Before submitting SubTicker to Google Play Store or Apple App
             Store, set a verified production support email or support URL in
             src/constants/app.ts (LEGAL_AND_SUPPORT_CONFIG).
           </AppText>
@@ -1178,7 +1178,7 @@ export default function SettingsScreen(): React.JSX.Element {
               </View>
 
               <AppInput
-                label="Paste SubTrack CSV content"
+                label="Paste SubTicker CSV content"
                 placeholder="id,name,category,amount,currency,billing_interval,billing_unit,next_renewal_date,..."
                 value={csvImportText}
                 onChangeText={setCsvImportText}

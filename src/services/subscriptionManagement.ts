@@ -64,7 +64,7 @@ export const DELETE_SUBSCRIPTION_DIALOG_CONFIG = {
 } as const;
 
 export const PAUSE_SUBSCRIPTION_EXPLANATION =
-  'Pausing in SubTrack excludes this subscription from active spending totals and upcoming renewals. It does not automatically cancel your subscription with the service provider.';
+  'Pausing in SubTicker excludes this subscription from active spending totals and upcoming renewals. It does not automatically cancel your subscription with the service provider.';
 
 export interface StatusFilterCounts {
   all: number;

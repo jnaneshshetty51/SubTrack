@@ -69,7 +69,7 @@ export function SubTrackLogo({
         style={[styles.markContainer, style]}
         accessible
         accessibilityRole="image"
-        accessibilityLabel="SubTrack logo"
+        accessibilityLabel="SubTicker logo"
       >
         {iconElement}
       </View>
@@ -81,7 +81,7 @@ export function SubTrackLogo({
       style={[styles.horizontalContainer, style]}
       accessible
       accessibilityRole="image"
-      accessibilityLabel="SubTrack"
+      accessibilityLabel="SubTicker"
     >
       {iconElement}
       <View style={styles.wordmarkRow}>
@@ -99,7 +99,7 @@ export function SubTrackLogo({
           color={theme === 'white' ? COLORS.white : COLORS.primary}
           style={styles.wordmarkText}
         >
-          Track
+          Ticker
         </AppText>
       </View>
     </View>

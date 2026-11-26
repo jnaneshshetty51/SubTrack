@@ -3,8 +3,8 @@ import { Subscription } from '../types';
 import { formatIndianIntegerGrouping } from '../utils/currency';
 import { parseCalendarDate } from '../utils/date';
 
-export const ANDROID_RENEWAL_CHANNEL_ID = 'subtrack-renewal-reminders';
-export const NOTIFICATION_SOURCE_TAG = 'subtrack-renewal-reminder';
+export const ANDROID_RENEWAL_CHANNEL_ID = 'subticker-renewal-reminders';
+export const NOTIFICATION_SOURCE_TAG = 'subticker-renewal-reminder';
 export const DEFAULT_NOTIFICATION_HOUR = 9;
 export const DEFAULT_NOTIFICATION_MINUTE = 0;
 

@@ -179,7 +179,7 @@ export function generateSubscriptionsCsv(
 }
 
 /**
- * Builds the predictable CSV export filename: `SubTrack_Subscriptions_YYYY-MM-DD.csv`.
+ * Builds the predictable CSV export filename: `SubTicker_Subscriptions_YYYY-MM-DD.csv`.
  */
 export function getExportCsvFilename(
   dateStr: string = getTodayCalendarDateString()
@@ -187,7 +187,7 @@ export function getExportCsvFilename(
   const safeDate = isValidCalendarDate(dateStr)
     ? dateStr
     : getTodayCalendarDateString();
-  return `SubTrack_Subscriptions_${safeDate}.csv`;
+  return `SubTicker_Subscriptions_${safeDate}.csv`;
 }
 
 function createExpoExportDriver(): ExportPlatformDriver {
@@ -235,7 +235,8 @@ function createExpoExportDriver(): ExportPlatformDriver {
 }
 
 /**
- * Best-effort sweep of any leftover `SubTrack_Subscriptions_*.csv` files in the app cache directory.
+ * Best-effort sweep of any leftover `SubTicker_Subscriptions_*.csv` (and legacy `SubTrack_Subscriptions_*.csv`)
+ * files in the app cache directory.
  * Called during full local data deletion so no exported subscription data persists in cache.
  */
 export async function cleanupCachedCsvExports(): Promise<number> {
@@ -249,7 +250,8 @@ export async function cleanupCachedCsvExports(): Promise<number> {
     for (const entry of cacheDir.list()) {
       if (
         entry instanceof FileSystem.File &&
-        entry.name.startsWith('SubTrack_Subscriptions_') &&
+        (entry.name.startsWith('SubTicker_Subscriptions_') ||
+          entry.name.startsWith('SubTrack_Subscriptions_')) &&
         entry.name.endsWith('.csv')
       ) {
         try {
@@ -362,7 +364,7 @@ export async function exportSubscriptionsToCsv(options: {
   try {
     await driver.shareFileAsync(fileUri, {
       mimeType: 'text/csv',
-      dialogTitle: 'Export SubTrack Subscriptions (CSV)',
+      dialogTitle: 'Export SubTicker Subscriptions (CSV)',
       UTI: 'public.comma-separated-values-text',
     });
 

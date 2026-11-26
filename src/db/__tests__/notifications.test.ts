@@ -877,7 +877,7 @@ describe('SubTrack Phase 7 — Local Renewal Notifications & Reconciliation Test
     });
 
     const target = await resolveNotificationTapTarget({
-      source: 'subtrack-renewal-reminder',
+      source: 'subticker-renewal-reminder',
       subscriptionId: sub.id,
       occurrenceDate: '2026-11-25',
     });
@@ -889,7 +889,7 @@ describe('SubTrack Phase 7 — Local Renewal Notifications & Reconciliation Test
 
   it('25. Missing subscription navigation: handles deleted or nonexistent subscription IDs gracefully', async () => {
     const deletedTarget = await resolveNotificationTapTarget({
-      source: 'subtrack-renewal-reminder',
+      source: 'subticker-renewal-reminder',
       subscriptionId: 'deleted-sub-id-999',
     });
 

@@ -98,7 +98,7 @@ export function SubscriptionsProvider({
         void reconcileScheduledNotifications();
       } catch (err) {
         if (typeof __DEV__ !== 'undefined' && __DEV__) {
-          console.error('[SubTrack] SQLite refresh error:', err);
+          console.error('[SubTicker] SQLite refresh error:', err);
         }
         if (isMountedRef.current) {
           setError(

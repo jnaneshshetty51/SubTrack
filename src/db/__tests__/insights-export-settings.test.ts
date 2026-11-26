@@ -902,16 +902,16 @@ describe('Phase 8 — Spending Insights, CSV Export & Settings', () => {
 
     assert.equal(result.status, 'shared');
     assert.equal(result.recordCount, 1);
-    assert.equal(result.filename, 'SubTrack_Subscriptions_2026-11-18.csv');
+    assert.equal(result.filename, 'SubTicker_Subscriptions_2026-11-18.csv');
     assert.equal(
       result.fileUri,
-      'file:///cache/SubTrack_Subscriptions_2026-11-18.csv'
+      'file:///cache/SubTicker_Subscriptions_2026-11-18.csv'
     );
     assert.equal(mockExportDriver.sharedFiles.length, 1);
     assert.equal(mockExportDriver.sharedFiles[0].options.mimeType, 'text/csv');
     assert.ok(
       mockExportDriver.writtenFiles
-        .get('file:///cache/SubTrack_Subscriptions_2026-11-18.csv')
+        .get('file:///cache/SubTicker_Subscriptions_2026-11-18.csv')
         ?.includes('Share Sheet Test')
     );
   });
@@ -942,7 +942,7 @@ describe('Phase 8 — Spending Insights, CSV Export & Settings', () => {
     assert.equal(result.errorMessage, null);
     assert.equal(
       result.fileUri,
-      'file:///cache/SubTrack_Subscriptions_2026-11-18.csv'
+      'file:///cache/SubTicker_Subscriptions_2026-11-18.csv'
     );
   });
 

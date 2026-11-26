@@ -34,7 +34,7 @@ export class AppErrorBoundary extends React.Component<
 
   public componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     if (typeof __DEV__ !== 'undefined' && __DEV__) {
-      console.error('[SubTrack] Uncaught render error:', error, errorInfo);
+      console.error('[SubTicker] Uncaught render error:', error, errorInfo);
     }
   }
 
@@ -66,7 +66,7 @@ export class AppErrorBoundary extends React.Component<
                 align="center"
                 style={styles.description}
               >
-                SubTrack encountered an unexpected display error. Your saved
+                SubTicker encountered an unexpected display error. Your saved
                 subscriptions and reminders remain safely stored on this device.
               </AppText>
               <AppButton

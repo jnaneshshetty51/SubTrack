@@ -209,7 +209,7 @@ export function useNotificationSettings(): UseNotificationSettingsValue {
     const opened = await openSystemNotificationSettings();
     if (!opened && isMountedRef.current) {
       setWarningMessage(
-        'Open your device Settings > Notifications > SubTrack to manage notification permissions.'
+        'Open your device Settings > Notifications > SubTicker to manage notification permissions.'
       );
     }
   }, []);
